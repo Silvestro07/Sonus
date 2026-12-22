@@ -11,3 +11,8 @@ pub mod net;
 pub mod stream;
 pub mod youtube;
 pub mod loader;
+pub mod video;
+pub mod files;
+pub mod downloads;
+pub mod matching;
+pub mod updates;

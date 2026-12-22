@@ -15,7 +15,7 @@ pub struct Link {
     pub url: String, pub headers: Vec<(String, String)>, pub extension: String,
     /// YouTube releases the link at this moment (unix seconds): asking earlier only gives an error
     pub not_before: f64,
-    /// Bytes per request, 0 = the usual amount
+    /// Bytes per request, and only a little ahead of what is being played. 0 = the whole file, as fast as possible
     pub piece: u64,
 }
 /// Gives the link; `true` = the previous one was refused, ask YouTube again.
@@ -56,6 +56,7 @@ impl Download {
         let (mut failures, mut refused) = (0, false);
         loop {
             let Some(this) = download.upgrade() else { return };
+            if this.lock().error.is_some() { return; }
             let hole = {
                 let state = this.lock();
                 if state.limit.is_some_and(|limit| state.end_from(0) >= limit) {
@@ -65,6 +66,11 @@ impl Download {
                 }
                 state.next_hole()
             };
+            if let Some(link) = &link && link.piece > 0 && { let state = this.lock(); state.end_from(state.want) > state.want + 2 * link.piece } {
+                drop(this);
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            }
             let Some((start, stop)) = hole else { this.finish(); return };
             if let Some(link) = &link && link.not_before > crate::db::now() {
                 let left = Duration::from_secs_f64((link.not_before - crate::db::now()).clamp(0.01, 0.2));
@@ -140,6 +146,8 @@ impl Download {
     }
     /// Bytes ready from the beginning.
     pub fn ready(&self) -> u64 { self.lock().end_from(0) }
+    /// Stops everything, also a reader that is waiting.
+    pub fn abandon(&self) { self.lock().error.get_or_insert_with(|| "chiuso".into()); self.changed.notify_all(); }
     pub fn failed(&self) -> bool { self.lock().error.is_some() }
     pub fn is_complete(&self) -> bool { self.lock().complete }
 
@@ -190,10 +198,10 @@ impl Read for Reader {
             state.want = self.position;
             state = self.download.changed.wait_timeout(state, Duration::from_millis(500)).unwrap_or_else(|error| error.into_inner()).0;
         };
-        state.want = end;
+        let count = buffer.len().min((end - self.position) as usize);
+        state.want = self.position + count as u64;
         drop(state);
         self.file.seek(SeekFrom::Start(self.position))?;
-        let count = buffer.len().min((end - self.position) as usize);
         let count = self.file.read(&mut buffer[..count])?;
         self.position += count as u64;
         Ok(count)
