@@ -4,7 +4,6 @@ Sonus è stata riscritta da zero: più veloce, più leggera e con un aspetto tut
 
 - **Nuova interfaccia** con colori e sfondo personalizzabili, in italiano e in inglese
 - **Canzoni e video** partono molto prima; il video in streaming funziona anche in "In riproduzione", con i testi accanto o da soli
-- **Account** con solo nome e password: playlist, preferiti e minuti ascoltati uguali su ogni PC, cifrati prima di partire
 - **Statistiche**: minuti ascoltati di ogni canzone, le più ascoltate, artisti preferiti
 - **Stanze**: nomi, stanze recenti, host, chat, voti, canzoni proposte. Compatibili con le versioni precedenti
 - **Ricerca YouTube** con le visualizzazioni, ordinata per le più viste
