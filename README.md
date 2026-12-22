@@ -1,6 +1,6 @@
 # Sonus
 
-Player musicale per Windows, veloce e leggero (scritto in Rust): playlist, ricerca e streaming da YouTube, import da Spotify, testi sincronizzati, video, statistiche di ascolto, stanze per ascoltare insieme, account per avere tutto su ogni PC, equalizzatore, loop A-B, taglio e mix.
+Player musicale per Windows, veloce e leggero (scritto in Rust): playlist, ricerca e streaming da YouTube, import da Spotify, testi sincronizzati, video, statistiche di ascolto, stanze per ascoltare insieme, equalizzatore, loop A-B, taglio e mix.
 
 *A fast, light music player for Windows, in Italian and English.*
 
