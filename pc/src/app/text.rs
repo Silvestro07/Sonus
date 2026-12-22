@@ -68,7 +68,7 @@ mod tests {
         }
         // Sentences that reach the screen in other ways: menus, settings, messages
         let quoted = regex::Regex::new(r#"(?:^|[^br\w\\])"((?:[^"\\]|\\.)*)""#).unwrap();
-        const NAMES: [&str; 14] = ["Audio", "English", "Italiano", "Stream", "Tests", "Slint", "Sonus", "MB", "GB", "Appearance", "Nightcore", "Slowed + Reverb", "Vaporwave", "MainWindow"];
+        const NAMES: [&str; 19] = ["APPDATA", "SynthMusic", "KenMusic", "Sonus\\n{}", "Sonus {}\\n{}\\nplaying={} loading={}\\n----- log -----\\n{}", "Audio", "English", "Italiano", "Stream", "Tests", "Slint", "Sonus", "MB", "GB", "Appearance", "Nightcore", "Slowed + Reverb", "Vaporwave", "MainWindow"];
         for file in std::fs::read_dir(root.join("src/app")).unwrap().flatten() {
             for line in std::fs::read_to_string(file.path()).unwrap().split("#[cfg(test)]").next().unwrap().lines().filter(|line| !["log!(", "eprintln!", "#[", "//", "cannot"].iter().any(|skip| line.contains(skip))) {
                 for found in quoted.captures_iter(line) {

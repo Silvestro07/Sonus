@@ -6,7 +6,7 @@ export global Dialog {
     in-out property <bool> danger;
     in-out property <string> a; in-out property <string> b; in-out property <string> c; in-out property <string> note;
     in-out property <image> picture; in-out property <bool> option; in property <bool> option-shown;
-    callback accepted(); callback cancelled(); callback choose-picture(); callback remove-picture();
+    callback accepted(); callback cancelled(); callback choose-picture(); callback remove-picture(); callback skipped(); in property <float> part;
 }
 
 export component Frame inherits Rectangle {
@@ -47,6 +47,14 @@ export component DialogLayer inherits Rectangle {
             }
             HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } Pill { text: @tr("Salva"); primary: true; clicked => { Dialog.accepted(); } } }
         }
+        if Dialog.kind == "update" : Frame { title: Dialog.title; wide: 520px; close => { Dialog.cancelled(); }
+            Text { text: Dialog.text; color: Theme.sub; font-size: 13.5px; wrap: word-wrap; }
+            if Dialog.note != "" : Rectangle { height: min(220px, notes.preferred-height + 24px); border-radius: 16px; background: Theme.field; clip: true; Flickable { content-width: self.width; content-height: notes.preferred-height + 24px; notes := Text { x: 14px; y: 12px; width: parent.width - 28px; text: Dialog.note; color: Theme.text; font-size: 12.5px; wrap: word-wrap; } } }
+            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Salta questa versione"); clicked => { Dialog.skipped(); } } Pill { text: @tr("Più tardi"); clicked => { Dialog.cancelled(); } } Pill { text: @tr("Aggiorna ora"); primary: true; clicked => { Dialog.accepted(); } } }
+        }
+        if Dialog.kind == "progress" : Frame { title: Dialog.title; close => { Dialog.cancelled(); }
+            Rectangle { height: 8px; border-radius: 4px; background: Theme.field; Rectangle { x: 0; width: parent.width * Dialog.part; border-radius: 4px; background: Theme.accent; } }
+            HorizontalLayout { alignment: end; Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } } }
         if Dialog.kind == "text" : Frame { title: Dialog.title; close => { Dialog.cancelled(); }
             if Dialog.text != "" : Text { text: Dialog.text; color: Theme.sub; font-size: 13.5px; wrap: word-wrap; }
             Field { text <=> Dialog.a; placeholder: Dialog.note; accepted => { Dialog.accepted(); } init => { self.focus(); } }

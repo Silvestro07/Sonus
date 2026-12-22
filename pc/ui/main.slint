@@ -7,6 +7,8 @@ import { SidePanel } from "panel.slint";
 import { SheetLayer } from "sheets.slint";
 import { DownloadsPage, StatsPage, EqualizerPage, SettingsPage } from "pages.slint";
 import { SearchPage, WebPage, DiscoverPage, QuickLayer } from "web.slint";
+import { MiniWindow, Tray } from "mini.slint";
+export { MiniWindow, Tray }
 import { StudioLayer } from "studio.slint";
 import { NowPlayingPage, FullscreenView, FinderLayer } from "nowplaying.slint";
 import { Dialog, DialogLayer } from "dialogs.slint";
@@ -19,6 +21,7 @@ export component MainWindow inherits Window {
     background: Theme.base;
     default-font-family: "Segoe UI Variable Text";
     default-font-size: 13.5px;
+    in property <bool> dropping;
     callback key(string, bool, bool, bool) -> bool;
     forward-focus: keys;
     public function take-focus() { keys.focus(); }
@@ -58,4 +61,5 @@ export component MainWindow inherits Window {
     FinderLayer { }
     DialogLayer { }
     MenuLayer { }
+    if root.dropping : Rectangle { background: Theme.base.with-alpha(0.8); Rectangle { width: 340px; height: 130px; border-radius: 26px; border-width: 2px; border-color: Theme.accent; background: Theme.accent-soft; Text { text: @tr("Lascia qui le canzoni"); color: Theme.text; font-size: 18px; font-weight: 700; } } }
 }

@@ -96,7 +96,7 @@ impl App {
                 choice("videoFps", "Fluidità", "Più immagini al secondo, più lavoro per il PC", &["Automatica", "24", "30", "60"], [0, 24, 30, 60].iter().position(|value| *value == settings.int("videoFps")).unwrap_or(0)), switch("pauseVideoInBackground", "Ferma il video quando non si vede", "Se un gioco o un'altra finestra copre Sonus, il PC resta libero"),
             ],
             _ => vec![
-                item("title", "", "DISCORD", ""), switch("discordPresence", "Mostra su Discord cosa ascolti", "Con tempo e copertina"), SettingItem { text: settings.text("discordClientId").into(), ..item("text", "discordClientId", "ID app Discord", "Vuoto = quello di Sonus") },
+                item("title", "", "DISCORD", ""), switch("discordPresence", "Mostra su Discord cosa ascolti", "Con tempo e copertina"), SettingItem { text: settings.text("discordClientId").into(), ..item("text", "discordClientId", "ID app Discord", "Crea un'app su discord.com/developers e incolla qui il suo ID") },
                 item("title", "", "AGGIORNAMENTI", ""), switch("autoCheckUpdates", "Controlla da solo se c'è una nuova versione", ""), button("checkUpdates", "Nuova versione di Sonus", "", "Controlla ora"), button("installFile", "Aggiorna da un file", "Se hai ricevuto un Sonus_Setup", "Scegli"), button("engine", "Motore YouTube", "Si aggiorna da solo ogni giorno. Serve se YouTube smette di funzionare", "Aggiorna"),
                 item("title", "", "ASSISTENZA", ""), button("dataFolder", "Cartella dati", "", "Apri"), button("diagnostics", "Diagnostica", "Copia il registro per farlo controllare: non contiene password", "Copia"),
                 item("title", "", "INFORMAZIONI", ""), button("slint", "Interfaccia fatta con Slint", "Sonus usa anche FFmpeg, yt-dlp, Deno e Python", "slint.dev"),
@@ -122,6 +122,7 @@ impl App {
             "fxSongFade" => self.apply_equalizer(),
             "musicDir" | "audioQuality" | "videoQuality" => self.downloads.set_options(self.download_options()),
             "audioCacheMb" => { self.trim_cache(self.settings.borrow().int("audioCacheMb") as u64); self.pages.cache_size.set(None); }
+            "discordPresence" => self.apply_discord(),
             "language" => { text::set_english(self.settings.borrow().text("language") == "en"); self.refresh_playlists(); self.song_shown(); }
             _ => {}
         }
@@ -159,7 +160,7 @@ impl App {
         options.set_items(ModelRc::from(self.pages.items.clone()));
         options.on_opened(self.hook1(|app, _| app.refresh_settings()));
         options.on_toggled(self.hook2(|app, id: SharedString, on: bool| { app.save_setting(&id, on); app.setting_changed(&id); }));
-        options.on_typed(self.hook2(|app, id: SharedString, text: SharedString| { let text = if id == "discordClientId" { text.chars().filter(char::is_ascii_digit).collect() } else { text.to_string() }; app.save_setting(&id, text); }));
+        options.on_typed(self.hook2(|app, id: SharedString, text: SharedString| { let text = if id == "discordClientId" { text.chars().filter(char::is_ascii_digit).collect() } else { text.to_string() }; app.save_setting(&id, text); if id == "discordClientId" { app.apply_discord(); } }));
         options.on_chosen(self.hook2(|app, id: SharedString, index: i32| {
             let index = index as usize;
             let value: serde_json::Value = match id.as_str() {
@@ -200,6 +201,9 @@ impl App {
             "musicDir" => { let dialog = rfd::FileDialog::new().set_parent(&self.ui.window().window_handle()).set_directory(self.download_options().music); self.background(move || dialog.pick_folder(), |app, folder| if let Some(folder) = folder { app.save_setting("musicDir", folder.to_string_lossy().into_owned()); app.setting_changed("musicDir"); }); }
             "engine" => { self.toast_tr("Aggiorno il motore YouTube..."); let engine = self.paths.data.join("engine"); self.background(move || sonus::updates::update_engine(&engine, true), |app, done| if let Some(new) = app.checked(done) { app.toast_tr(if new { "Motore aggiornato: vale dal prossimo avvio" } else { "Il motore è già aggiornato" }); }); }
             "dataFolder" => { let _ = std::process::Command::new("explorer").arg(&self.paths.data).spawn(); }
+            "diagnostics" => self.copy_diagnostics(),
+            "checkUpdates" => self.check_release(true),
+            "installFile" => self.pick_file("Aggiornamento di Sonus", &["exe"], |app, path| app.run_setup(path)),
             "slint" => super::lists::open_link("https://slint.dev"),
             _ => sonus::log!("[Impostazioni] {id} non ancora collegato"),
         }

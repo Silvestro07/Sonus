@@ -1,0 +1,37 @@
+import { Theme, IconButton, Cover } from "widgets.slint";
+
+// Small window that stays above the others
+export component MiniWindow inherits Window {
+    in property <string> song; in property <string> artist; in property <image> picture; in property <bool> playing; in property <float> position; in property <bool> favorite; in property <float> volume;
+    callback toggle(); callback next(); callback previous(); callback like(); callback open(); callback close(); callback seek(float); callback set-volume(float); callback move();
+    title: "Sonus Mini"; icon: @image-url("../../assets/icon.png"); no-frame: true; always-on-top: true; background: transparent; default-font-family: "Segoe UI Variable Text"; default-font-size: 13px;
+    width: 372px; height: 104px;
+    FocusScope { key-pressed(event) => { if (event.text == " ") { root.toggle(); return accept; } if (event.text == Key.Escape) { root.close(); return accept; } return reject; } }
+    Rectangle { border-radius: 22px; background: Theme.surface; border-width: 1px; border-color: Theme.line; clip: true;
+        Rectangle { background: @linear-gradient(150deg, Theme.tint.with-alpha(0.28) 0%, transparent 60%); }
+        drag := TouchArea { mouse-cursor: self.pressed ? grabbing : default; changed pressed => { if (self.pressed) { root.move(); } } double-clicked => { root.open(); }
+            scroll-event(event) => { root.set-volume((root.volume + (event.delta-y > 0 ? 0.05 : -0.05)).clamp(0, 1)); return accept; } }
+        Cover { x: 12px; y: 12px; width: 72px; height: 72px; radius: 15px; picture: root.picture; }
+        Text { x: 97px; y: 13px; width: 200px; text: root.song == "" ? "Sonus" : root.song; font-size: 14px; font-weight: 700; color: Theme.text; overflow: elide; }
+        Text { x: 97px; y: 33px; width: 200px; text: root.artist; font-size: 12px; color: Theme.sub; overflow: elide; }
+        HorizontalLayout { x: 90px; y: 51px; height: 38px; width: self.preferred-width; spacing: 3px;
+            IconButton { icon: root.favorite ? @image-url("icons/heart-fill.svg") : @image-url("icons/heart.svg"); active: root.favorite; clicked => { root.like(); } }
+            IconButton { icon: @image-url("icons/prev.svg"); clicked => { root.previous(); } }
+            IconButton { filled: true; icon: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); clicked => { root.toggle(); } }
+            IconButton { icon: @image-url("icons/next.svg"); clicked => { root.next(); } } }
+        IconButton { x: 306px; y: 9px; size: 28px; icon: @image-url("icons/full.svg"); clicked => { root.open(); } }
+        IconButton { x: 336px; y: 9px; size: 28px; icon: @image-url("icons/close.svg"); clicked => { root.close(); } }
+        Text { x: 300px; y: 63px; width: 60px; horizontal-alignment: right; text: round(root.volume * 100) + "%"; color: Theme.muted; font-size: 11px; }
+        bar := TouchArea { y: parent.height - 10px; height: 10px; mouse-cursor: pointer; clicked => { root.seek(self.mouse-x / self.width); }
+            Rectangle { y: parent.height - self.height; height: bar.has-hover ? 6px : 3px; background: #FFFFFF22; Rectangle { x: 0; width: parent.width * root.position; background: Theme.accent; } } }
+    }
+}
+export component Tray inherits SystemTrayIcon {
+    in property <string> about: "Sonus"; in property <bool> playing;
+    callback show(); callback toggle(); callback next(); callback previous(); callback mini(); callback leave();
+    icon: @image-url("../../assets/icon.png"); tooltip: root.about;
+    clicked => { root.show(); }
+    Menu { MenuItem { title: @tr("Mostra"); activated => { root.show(); } } MenuItem { title: @tr("Mini player"); activated => { root.mini(); } } MenuSeparator { }
+        MenuItem { title: root.playing ? @tr("Pausa") : @tr("Riproduci"); activated => { root.toggle(); } } MenuItem { title: @tr("Successiva"); activated => { root.next(); } } MenuItem { title: @tr("Precedente"); activated => { root.previous(); } } MenuSeparator { }
+        MenuItem { title: @tr("Esci"); activated => { root.leave(); } } }
+}

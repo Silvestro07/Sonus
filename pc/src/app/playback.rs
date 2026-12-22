@@ -192,7 +192,7 @@ impl App {
         let state = &self.playback;
         let now = Instant::now();
         if state.saved.get().is_none_or(|saved| now - saved > Duration::from_secs(30)) { if state.saved.replace(Some(now)).is_some() { self.save_session(); } }
-        if state.slow.get().is_none_or(|slow| now - slow > Duration::from_millis(250)) { state.slow.set(Some(now)); self.sleep_tick(); self.panel_tick(); self.stage_tick(); }
+        if state.slow.get().is_none_or(|slow| now - slow > Duration::from_millis(250)) { state.slow.set(Some(now)); self.sleep_tick(); self.panel_tick(); self.stage_tick(); self.system_tick(); }
         if state.waiting.get() { return; }
         if !state.playing.get() {
             // Give the sound card and the memory back after three minutes of silence

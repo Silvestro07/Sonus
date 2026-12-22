@@ -1481,3 +1481,48 @@ msgstr "Drag to select, wheel = zoom, Shift+wheel = scroll, double click = every
 
 msgid "Trascina per spostare (Shift = anche le successive), i bordi per tagliare, i cerchietti per le dissolvenze. Rotella = zoom, Alt = senza magnete"
 msgstr "Drag to move (Shift = the later ones too), the edges to trim, the small circles for fades. Wheel = zoom, Alt = no snapping"
+
+msgid "Lascia qui le canzoni"
+msgstr "Drop songs here"
+
+msgid "Mostra"
+msgstr "Show"
+
+msgid "Esci"
+msgstr "Quit"
+
+msgid "Salta questa versione"
+msgstr "Skip this version"
+
+msgid "Più tardi"
+msgstr "Later"
+
+msgid "Aggiorna ora"
+msgstr "Update now"
+
+msgid "Controllo aggiornamenti..."
+msgstr "Checking for updates..."
+
+msgid "Hai già l'ultima versione ({})"
+msgstr "You already have the latest version ({})"
+
+msgid "Controllo non riuscito: {}"
+msgstr "Check failed: {}"
+
+msgid "È disponibile Sonus {}"
+msgstr "Sonus {} is available"
+
+msgid "L'app si chiude, si aggiorna e si riapre da sola. Playlist e canzoni restano."
+msgstr "The app closes, updates and opens again by itself. Playlists and songs stay."
+
+msgid "Scarico Sonus {}..."
+msgstr "Downloading Sonus {}..."
+
+msgid "Diagnostica copiata"
+msgstr "Diagnostics copied"
+
+msgid "Aggiornamento di Sonus"
+msgstr "Sonus update"
+
+msgid "Crea un'app su discord.com/developers e incolla qui il suo ID"
+msgstr "Create an app on discord.com/developers and paste its ID here"

@@ -1,5 +1,5 @@
 //! The running app: everything the interface shows and does goes through `App`, on the UI thread.
-pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod studio; pub mod text; pub mod web;
+pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod studio; pub mod system; pub mod text; pub mod web;
 
 use crate::{Dialog, MainWindow, Nav, Player, Popup};
 use pictures::Pictures;
@@ -14,7 +14,7 @@ pub struct App {
     pub db: RefCell<Database>, pub settings: RefCell<Settings>,
     pub engine: RefCell<Engine>, pub queue: RefCell<Queue>, pub loader: Arc<Loader>, pub youtube: Arc<YouTube>, pub downloads: Downloads,
     pub pictures: Rc<Pictures>, pub rows: Rc<Rows>, pub queue_rows: Rc<Rows>,
-    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State,
+    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State, pub system: system::State,
     menu_actions: RefCell<Vec<Option<menu::Action>>>, menu_place: Cell<(f32, f32)>, toast_timer: Timer,
     dialog_accept: RefCell<Option<dialogs::Accept>>, dialog_picture: RefCell<Option<Option<String>>>,
     history: RefCell<Vec<String>>, tick: Timer,
@@ -169,6 +169,7 @@ impl App {
         self.tick.stop();
         self.save_listened(true);
         self.save_session();
+        self.close_system();
         self.engine.borrow_mut().unload();
         let _ = self.youtube.save_links();
         let _ = self.ui.hide();
@@ -220,9 +221,14 @@ fn runtime() -> PathBuf {
 
 pub fn run() -> anyhow::Result<()> {
     let paths = Paths::detect();
+    let link = std::env::args().skip(1).find(|argument| !argument.starts_with("--"));
+    if sonus::desktop::send_to_running(link.as_deref().unwrap_or("show")) { return Ok(()); }
+    sonus::desktop::set_identity();
+    let brought = std::env::var_os("SONUS_DATA_DIR").is_none().then(|| std::env::var_os("APPDATA")).flatten().map(|base| { let base = PathBuf::from(base); sonus::migration::import(&paths.data, &[base.join("SynthMusic"), base.join("KenMusic")]) });
     paths.create()?;
     sonus::log::open(&paths.data.join("log.txt"));
     sonus::log!("[App] Sonus {}", sonus::config::VERSION);
+    match brought { Some(Ok(Some(old))) => sonus::log!("[App] libreria portata da {}", old.display()), Some(Err(error)) => sonus::log!("[App] vecchia libreria: {error:#}"), _ => {} }
     let db = Database::open(&paths)?;
     let settings = Settings::load(&paths.settings());
     let runtime = runtime();
@@ -241,7 +247,7 @@ pub fn run() -> anyhow::Result<()> {
     let app = Rc::new(App {
         rows: Rows::new(pictures.clone(), false), queue_rows: Rows::new(pictures.clone(), true), pictures, ui, paths, runtime,
         db: RefCell::new(db), settings: RefCell::new(settings), engine: RefCell::new(Engine::new()), queue: RefCell::default(), loader, youtube, downloads,
-        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(),
+        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(), system: Default::default(),
         menu_actions: RefCell::default(), menu_place: Cell::default(), toast_timer: Timer::default(), dialog_accept: RefCell::default(), dialog_picture: RefCell::default(),
         history: RefCell::default(), tick: Timer::default(),
     });
@@ -259,6 +265,9 @@ pub fn run() -> anyhow::Result<()> {
     app.trim_cache(app.settings.borrow().int("audioCacheMb") as u64);
     app.ui.show()?;
     app.focus();
+    { let app = Rc::downgrade(&app); Timer::single_shot(Duration::ZERO, move || if let Some(app) = app.upgrade() { app.start_system(); }); }
+    sonus::desktop::listen_for_others(|message| on_ui(move |app| app.external(&message)));
+    if let Some(link) = link { let app = Rc::downgrade(&app); Timer::single_shot(Duration::from_millis(1200), move || if let Some(app) = app.upgrade() { app.external(&link); }); }
     #[cfg(debug_assertions)] debug_script(&app);
     slint::run_event_loop_until_quit()?;
     APP.with(|slot| slot.borrow_mut().take());
@@ -295,6 +304,10 @@ fn debug_script(app: &Rc<App>) {
                 "state" => { let player = app.ui.global::<Player>(); eprintln!("STATE page={} song={} time={} playing={} loading={} rows={} queue={} toast={}", app.page(), player.get_title(), player.get_time(), player.get_playing(), player.get_loading(), slint::Model::row_count(&*app.rows), app.queue.borrow().items.len(), app.ui.global::<Popup>().get_toast()); }
                 "cut" => { let song = app.db.borrow().all_songs().unwrap_or_default().into_iter().find(|song| song.stream_target().is_none()); if let Some(song) = song { app.open_cut(&song, None); } }
                 "mix" => { let songs = app.db.borrow().all_songs().unwrap_or_default().into_iter().filter(|song| song.stream_target().is_none()).take(3).collect(); app.open_mix(songs); }
+                "mini" => if app.mini_open() { app.show_window(); } else { app.open_mini(); },
+                "minishot" => app.mini_shot(&value),
+                "diagnostics" => app.copy_diagnostics(),
+                "update" => app.check_release(true),
                 "studio" => eprintln!("STUDIO {}", app.debug_studio()),
                 "press" => { let key: slint::SharedString = if value == "space" { " ".into() } else { value.as_str().into() }; app.key(&key, false, false, false); }
                 "drag" => { let point = |a: usize| slint::LogicalPosition::new(numbers.get(a).copied().unwrap_or(0.0), numbers.get(a + 1).copied().unwrap_or(0.0)); let window = app.ui.window(); let (from, to) = (point(0), point(2)); window.dispatch_event(WindowEvent::PointerMoved { position: from }); window.dispatch_event(WindowEvent::PointerPressed { position: from, button: PointerEventButton::Left }); for step in 1..=10 { let part = step as f32 / 10.0; window.dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) }); } window.dispatch_event(WindowEvent::PointerReleased { position: to, button: PointerEventButton::Left }); }
