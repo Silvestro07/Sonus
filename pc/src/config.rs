@@ -50,7 +50,7 @@ fn defaults() -> Map<String, Value> {
         "fxVisualizer": true, "fxMicro": true, "fxSongFade": true, "themeColors": {},
         "roomDelayMs": 0, "roomPreciseSync": false, "effects": {}, "videoFps": 0,
         // new in 2.0
-        "language": "it", "accent": "#9B87F5", "crossfadeMs": 0, "audioCacheMb": 2048, "recentRooms": []
+        "language": "it", "accent": "#9B87F5", "glow": "#4C6FFF", "base": "#07070D", "profileName": "", "crossfadeMs": 0, "audioCacheMb": 2048, "recentRooms": []
     });
     match value { Value::Object(map) => map, _ => unreachable!() }
 }

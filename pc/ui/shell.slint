@@ -1,0 +1,156 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Bar, Cover, Playing, Spinner, Pill } from "widgets.slint";
+import { Nav, Player, Popup, PlaylistItem } from "state.slint";
+import { ListView } from "std-widgets.slint";
+
+component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> page;
+    in property <string> badge;
+    property <bool> active: Nav.page == root.page;
+    height: 38px; border-radius: 13px;
+    background: root.active ? Theme.accent-soft : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: button; accessible-label: root.text;
+    accessible-action-default => { Nav.go(root.page); }
+    HorizontalLayout { padding-left: 12px; padding-right: 10px; spacing: 12px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; size: 19px; tint: root.active ? Theme.accent-bright : Theme.sub; } }
+        Label { text: root.text; font-weight: root.active ? 650 : 500; color: root.active || touch.has-hover ? Theme.text : Theme.sub; horizontal-stretch: 1; }
+        if root.badge != "" : VerticalLayout { alignment: center; Rectangle { height: 19px; width: max(19px, count.preferred-width + 12px); border-radius: 9.5px; background: Theme.accent; count := Text { text: root.badge; color: Theme.on-accent; font-size: 11px; font-weight: 700; } } }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { Nav.go(root.page); } }
+}
+
+component PlaylistRow inherits Rectangle {
+    in property <PlaylistItem> item;
+    in property <int> index;
+    property <bool> active: Nav.page == "playlist" && Nav.playlist == root.item.id;
+    height: 50px; border-radius: 13px;
+    background: root.active ? Theme.accent-soft : touch.has-hover ? Theme.hover : transparent;
+    HorizontalLayout { padding: 6px; padding-left: 8px; spacing: 11px;
+        Cover { width: 38px; height: 38px; radius: 10px; picture: root.item.picture; symbol: root.item.smart ? @image-url("icons/spark.svg") : @image-url("icons/list.svg"); }
+        VerticalLayout { alignment: center; spacing: 1px; horizontal-stretch: 1;
+            Label { text: root.item.name; font-size: 13px; font-weight: 550; color: root.active ? Theme.accent-bright : Theme.text; }
+            HorizontalLayout { spacing: 5px; alignment: start;
+                if root.item.shared : VerticalLayout { alignment: center; Icon { source: @image-url("icons/room.svg"); size: 12px; tint: Theme.accent-bright; } }
+                Small { text: root.item.detail; font-size: 11.5px; }
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => { if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) { Nav.playlist-menu(root.item.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } }
+        clicked => { Nav.open-playlist(root.item.id); }
+    }
+}
+
+export component Sidebar inherits Card {
+    width: 236px;
+    VerticalLayout { padding: 14px; spacing: 3px;
+        HorizontalLayout { height: 44px; spacing: 11px; padding-left: 6px; padding-bottom: 8px;
+            VerticalLayout { alignment: center; Rectangle { width: 32px; height: 32px; border-radius: 11px; background: @linear-gradient(140deg, Theme.accent-bright 0%, Theme.accent 55%, Theme.glow 100%);
+                drop-shadow-blur: 18px; drop-shadow-color: Theme.accent.with-alpha(0.6);
+                for size[index] in [9px, 17px, 12px] : Rectangle { x: 8px + index * 6px; width: 3.6px; height: size; border-radius: 1.8px; background: Theme.on-accent; } } }
+            Text { text: "Sonus"; color: Theme.text; font-size: 20px; font-weight: 750; vertical-alignment: center; }
+        }
+        NavItem { icon: @image-url("icons/home.svg"); text: @tr("Home"); page: "home"; }
+        NavItem { icon: @image-url("icons/search.svg"); text: @tr("Cerca"); page: "search"; }
+        NavItem { icon: @image-url("icons/compass.svg"); text: @tr("Scopri"); page: "discover"; }
+        NavItem { icon: @image-url("icons/room.svg"); text: @tr("Stanze"); page: "rooms"; badge: Nav.room != "" ? Nav.room-people : ""; }
+        NavItem { icon: @image-url("icons/chart.svg"); text: @tr("Statistiche"); page: "stats"; }
+        Rectangle { height: 6px; }
+        Caps { text: @tr("LA TUA MUSICA"); height: 24px; }
+        NavItem { icon: @image-url("icons/library.svg"); text: @tr("Libreria"); page: "library"; }
+        NavItem { icon: @image-url("icons/heart.svg"); text: @tr("Preferiti"); page: "favorites"; }
+        NavItem { icon: @image-url("icons/clock.svg"); text: @tr("Recenti"); page: "recent"; }
+        NavItem { icon: @image-url("icons/download.svg"); text: @tr("Download"); page: "downloads"; badge: Nav.downloads > 0 ? Nav.downloads : ""; }
+        Rectangle { height: 6px; }
+        HorizontalLayout { height: 28px; Caps { text: @tr("PLAYLIST"); horizontal-stretch: 1; }
+            IconButton { size: 28px; icon: @image-url("icons/plus.svg"); tip: @tr("Nuova playlist"); clicked => { Nav.new-playlist(); } } }
+        ListView { vertical-stretch: 1; mouse-drag-pan-enabled: false;
+            for item[index] in Nav.playlists : PlaylistRow { item: item; index: index; } }
+        NavItem { icon: @image-url("icons/settings.svg"); text: @tr("Impostazioni"); page: "settings"; }
+    }
+}
+
+export component PlayerBar inherits Card {
+    height: 88px;
+    property <bool> narrow: root.width < 1080px;
+    HorizontalLayout { x: 0; y: 0; width: root.width; height: root.height; padding-left: 14px; padding-right: 16px; spacing: 14px;
+        // song
+        HorizontalLayout { width: root.width * 0.27; spacing: 13px;
+            VerticalLayout { alignment: center; Cover { width: 60px; height: 60px; radius: 15px; picture: Player.picture;
+                TouchArea { mouse-cursor: pointer; clicked => { Nav.go("nowplaying"); }
+                    pointer-event(event) => { if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) { Player.song-menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } } } }
+            VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1;
+                Label { text: Player.has-song ? Player.title : @tr("Niente in riproduzione"); font-size: 14px; font-weight: 650; }
+                Small { text: Player.has-song ? Player.artist : @tr("Scegli una canzone"); } }
+            if Player.has-song : VerticalLayout { alignment: center; IconButton { icon: Player.favorite ? @image-url("icons/heart-fill.svg") : @image-url("icons/heart.svg"); active: Player.favorite; tip: @tr("Preferita"); clicked => { Player.toggle-favorite(); } } }
+        }
+        // controls
+        VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1;
+            HorizontalLayout { alignment: center; spacing: 10px;
+                VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/shuffle.svg"); active: Player.shuffle; tip: @tr("Casuale (S)"); clicked => { Player.toggle-shuffle(); } } }
+                VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/prev.svg"); tip: @tr("Precedente"); clicked => { Player.previous(); } } }
+                IconButton { size: 44px; filled: true; icon: Player.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); tint: Player.loading ? transparent : Theme.on-accent; tip: Player.playing ? @tr("Pausa") : @tr("Riproduci"); clicked => { Player.toggle(); }
+                    if Player.loading : Spinner { } }
+                VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/next.svg"); tip: @tr("Successiva"); clicked => { Player.next(); } } }
+                VerticalLayout { alignment: center; IconButton { icon: Player.repeat == 2 ? @image-url("icons/repeat-one.svg") : @image-url("icons/repeat.svg"); active: Player.repeat > 0; tip: Player.repeat == 2 ? @tr("Ripeti la canzone (R)") : Player.repeat == 1 ? @tr("Ripeti tutto (R)") : @tr("Ripeti (R)"); clicked => { Player.cycle-repeat(); } } }
+            }
+            HorizontalLayout { spacing: 10px;
+                Small { text: progress.dragging ? Player.time-at(progress.hover) : Player.time; width: 48px; horizontal-alignment: right; font-size: 11.5px; }
+                progress := Bar { horizontal-stretch: 1; value: Player.position; mark-a: Player.loop-a; mark-b: Player.loop-b; enabled: Player.has-song; released(value) => { Player.seek(value); }
+                    if progress.hover >= 0 && Player.has-song : Rectangle { y: -22px; x: (parent.width * progress.hover - self.width / 2).clamp(0px, parent.width - self.width); width: 48px; height: 22px; border-radius: 8px; background: Theme.surface; Text { text: Player.time-at(progress.hover); font-size: 11px; color: Theme.text; } } }
+                Small { text: Player.length; width: 48px; font-size: 11.5px; }
+            }
+        }
+        // extras
+        HorizontalLayout { width: root.width * 0.27; alignment: end; spacing: 2px;
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/lyrics.svg"); active: Nav.page == "nowplaying"; tip: @tr("Testo e video (T)"); clicked => { Nav.go("nowplaying"); } } }
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/spark.svg"); active: Player.effects-on; tip: @tr("Velocità ed effetti"); clicked => { Player.open-effects(); } } }
+            if !root.narrow : VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/sliders.svg"); active: Nav.page == "equalizer"; tip: @tr("Equalizzatore (E)"); clicked => { Nav.go("equalizer"); } } }
+            if !root.narrow : VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/moon.svg"); active: Player.sleep-on; tip: @tr("Timer di spegnimento"); clicked => { Player.open-sleep(); } } }
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/queue.svg"); active: Player.panel-open; tip: @tr("Coda e loop (Q)"); clicked => { Player.toggle-panel(); } } }
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/mini.svg"); tip: @tr("Mini player"); clicked => { Player.open-mini(); } } }
+            VerticalLayout { alignment: center; IconButton { icon: Player.muted || Player.volume == 0 ? @image-url("icons/mute.svg") : @image-url("icons/volume.svg"); active: Player.muted; tip: @tr("Muto (M)"); clicked => { Player.toggle-mute(); } } }
+            VerticalLayout { alignment: center; volume := Bar { width: root.narrow ? 64px : 92px; value: Player.muted ? 0 : Player.volume; changed-to(value) => { Player.set-volume(value); }
+                TouchArea { width: 100%; height: 100%; z: -1; scroll-event(event) => { Player.set-volume((Player.volume + event.delta-y / 1px * 0.0004).clamp(0, 1)); return accept; } } } }
+        }
+    }
+}
+
+export component MenuLayer inherits Rectangle {
+    if Popup.menu-open : Rectangle {
+        TouchArea { clicked => { Popup.menu-open = false; } pointer-event(event) => { if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) { Popup.menu-open = false; } } scroll-event(event) => { return accept; } }
+        panel := Rectangle {
+            x: Popup.menu-x.clamp(8px, max(8px, root.width - self.width - 8px)); y: Popup.menu-y.clamp(8px, max(8px, root.height - self.height - 8px));
+            width: 262px; height: min(list.preferred-height, root.height - 16px);
+            border-radius: 18px; background: Theme.surface; border-width: 1px; border-color: Theme.line;
+            drop-shadow-blur: 40px; drop-shadow-color: #000000A0; drop-shadow-offset-y: 10px;
+            TouchArea { }
+            Flickable { content-height: list.preferred-height;
+                list := VerticalLayout { padding: 7px;
+                    if Popup.menu-title != "" : HorizontalLayout { padding: 6px; padding-left: 11px; Caps { text: Popup.menu-title; } }
+                    for entry in Popup.menu : Rectangle {
+                        height: entry.separator ? 9px : 36px;
+                        if entry.separator : Rectangle { height: 1px; width: parent.width - 18px; background: Theme.line; }
+                        if !entry.separator : Rectangle { border-radius: 11px; background: touch.has-hover ? (entry.danger ? Theme.danger.with-alpha(0.14) : Theme.hover) : transparent;
+                            accessible-role: button; accessible-label: entry.text;
+                            accessible-action-default => { Popup.menu-open = false; Popup.menu-chosen(entry.id); }
+                            HorizontalLayout { padding-left: 11px; padding-right: 9px; spacing: 11px;
+                                VerticalLayout { alignment: center; Icon { source: entry.checked ? @image-url("icons/check.svg") : entry.icon; size: 17px; tint: entry.danger ? Theme.danger : entry.checked ? Theme.accent-bright : Theme.sub; } }
+                                Label { text: entry.text; horizontal-stretch: 1; font-size: 13px; color: entry.danger ? Theme.danger : Theme.text; }
+                                if entry.more : VerticalLayout { alignment: center; Icon { source: @image-url("icons/right.svg"); size: 15px; tint: Theme.muted; } } }
+                            touch := TouchArea { mouse-cursor: pointer; clicked => { Popup.menu-open = false; Popup.menu-chosen(entry.id); } } }
+                    }
+                }
+            }
+        }
+    }
+    // Short messages ("Aggiunta alla coda")
+    toast := Rectangle { width: min(words.preferred-width + 44px, root.width - 60px); height: 42px; border-radius: 21px; background: Theme.surface; border-width: 1px; border-color: Theme.accent-line;
+        y: root.height - 160px + (Popup.toast-shown ? 0px : 14px); opacity: Popup.toast-shown ? 1 : 0; visible: self.opacity > 0;
+        drop-shadow-blur: 30px; drop-shadow-color: #00000090;
+        animate opacity, y { duration: Theme.slow; easing: ease-out; }
+        words := Text { text: Popup.toast; color: Theme.text; font-size: 13px; font-weight: 550; overflow: elide; width: min(self.preferred-width, parent.width - 30px); } }
+}

@@ -204,7 +204,45 @@ impl Database {
         Ok(transaction.commit()?)
     }
 
+    /// Moves the listens of an invented library over the past months.
+    #[doc(hidden)]
+    pub fn spread_for_tests(&self) { self.connection.execute("UPDATE listens SET startedAt=startedAt - ((id*7919) % 97) * ((id*31) % 4) * 43200.0", []).unwrap(); }
+    pub fn local_hour(&self) -> i64 { self.connection.query_row("SELECT CAST(strftime('%H','now','localtime') AS INTEGER)", [], |row| row.get(0)).unwrap_or(12) }
+    pub fn set_duration(&self, id: i64, seconds: f64) -> Result<()> { self.connection.execute("UPDATE songs SET duration=? WHERE id=?", params![seconds, id])?; Ok(()) }
+    pub fn unhide(&self, ids: &[i64]) -> Result<()> { for id in ids { self.connection.execute("UPDATE songs SET hidden=0 WHERE id=?", [id])?; } Ok(()) }
+    /// The audio of a song moved: downloaded to a file, or back to streaming only.
+    pub fn set_audio(&self, id: i64, path: &str, source: &str, url: Option<&str>, duration: f64) -> Result<()> {
+        self.connection.execute("UPDATE songs SET path=?1, source=?2, url=COALESCE(?3, url), duration=CASE WHEN ?4>0 THEN ?4 ELSE duration END, hidden=0 WHERE id=?5", params![path, source, url, duration, id])?;
+        Ok(())
+    }
+    pub fn set_video(&self, id: i64, path: Option<&str>, url: Option<&str>) -> Result<()> { self.connection.execute("UPDATE songs SET videoPath=?, videoUrl=?, videoChecked=1 WHERE id=?", params![path, url, id])?; Ok(()) }
+    /// Playlists, loops and listened minutes of a duplicate go to the song that stays.
+    pub fn merge_song(&mut self, duplicate: i64, kept: i64) -> Result<()> {
+        let transaction = self.connection.transaction()?;
+        for table in ["playlistSongs", "loops", "listens"] { transaction.execute(&format!("UPDATE {table} SET songId=? WHERE songId=?"), [kept, duplicate])?; }
+        transaction.execute("DELETE FROM songs WHERE id=?", [duplicate])?;
+        Ok(transaction.commit()?)
+    }
+    pub fn by_artist(&self, artist: &str) -> Result<Vec<Song>> { self.songs("WHERE s.hidden=0 AND lower(s.artist)=lower(?) ORDER BY s.title COLLATE NOCASE", [artist]) }
+    pub fn recently_added(&self, limit: i64) -> Result<Vec<Song>> { self.songs("WHERE s.hidden=0 ORDER BY s.addedAt DESC LIMIT ?", [limit]) }
+    pub fn never_heard(&self) -> Result<Vec<Song>> { self.songs("WHERE s.hidden=0 AND s.lastPlayed IS NULL ORDER BY s.addedAt DESC", []) }
+    /// Songs heard often, but not in the last two months
+    pub fn forgotten(&self) -> Result<Vec<Song>> { self.songs("WHERE s.hidden=0 AND s.playCount>=3 AND s.lastPlayed<? ORDER BY s.playCount DESC LIMIT 100", [now() - 60.0 * 86400.0]) }
+    pub fn most_heard(&self, limit: i64) -> Result<Vec<Song>> { self.songs("JOIN (SELECT songId, SUM(listenedMs) AS heard FROM listens WHERE songId IS NOT NULL GROUP BY songId) l ON l.songId=s.id WHERE s.hidden=0 ORDER BY l.heard DESC LIMIT ?", [limit]) }
+
     // ---------- playlists ----------
+    /// (first cover, total seconds) of every playlist
+    pub fn playlist_looks(&self) -> Result<std::collections::HashMap<i64, (Option<String>, f64)>> {
+        let mut statement = self.connection.prepare_cached("SELECT e.playlistId, s.cover, COALESCE(s.duration,0) FROM playlistSongs e JOIN songs s ON s.id=e.songId ORDER BY e.playlistId, e.position, e.id")?;
+        let mut looks = std::collections::HashMap::new();
+        for row in statement.query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?, row.get::<_, f64>(2)?)))? {
+            let (playlist, cover, seconds) = row?;
+            let look: &mut (Option<String>, f64) = looks.entry(playlist).or_default();
+            if look.0.is_none() { look.0 = cover; }
+            look.1 += seconds;
+        }
+        Ok(looks)
+    }
     pub fn playlists(&self) -> Result<Vec<Playlist>> {
         let mut statement = self.connection.prepare_cached(
             "SELECT p.id, p.name, COALESCE(p.description,''), p.cover, (SELECT COUNT(*) FROM playlistSongs e WHERE e.playlistId=p.id),

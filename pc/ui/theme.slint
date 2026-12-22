@@ -1,0 +1,27 @@
+// Every colour and size of the app. The user picks accent, second glow and background; the rest follows.
+export global Theme {
+    in property <color> accent: #9B87F5;
+    in property <color> glow: #4C6FFF;
+    in property <color> base: #07070D;
+    in property <bool> over-picture: false; // a video or cover is behind the interface
+    in property <bool> motion: true;
+    out property <color> text: #F5F4FA;
+    out property <color> sub: #F5F4FAA8;
+    out property <color> muted: #F5F4FA66;
+    out property <color> line: #FFFFFF17;
+    out property <color> hover: #FFFFFF12;
+    out property <color> pressed: #FFFFFF1F;
+    out property <color> field: #FFFFFF0D;
+    out property <color> danger: #FF6B7D;
+    out property <color> good: #6FE3A5;
+    out property <color> accent-soft: root.accent.with-alpha(0.18);
+    out property <color> accent-line: root.accent.with-alpha(0.45);
+    out property <color> accent-bright: root.accent.brighter(0.25);
+    // Black text on light accents, white on dark ones
+    out property <color> on-accent: (root.accent.to-hsv().value > 0.82 && root.accent.to-hsv().saturation < 0.62) || (root.accent.to-hsv().hue > 40 && root.accent.to-hsv().hue < 190 && root.accent.to-hsv().value > 0.55) ? #0B0A14 : #FFFFFF;
+    out property <color> surface: root.base.mix(#FFFFFF, 0.915); // menus and dialogs: opaque
+    out property <length> radius: 22px;
+    out property <length> gap: 14px;
+    out property <duration> quick: root.motion ? 150ms : 0ms;
+    out property <duration> slow: root.motion ? 320ms : 0ms;
+}

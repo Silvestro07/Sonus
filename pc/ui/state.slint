@@ -1,0 +1,106 @@
+// What Rust and the interface tell each other.
+export struct SongItem { id: int, title: string, artist: string, album: string, length: string, minutes: string, picture: image, favorite: bool, current: bool, selected: bool, online: bool, badge: string }
+export struct PlaylistItem { id: int, name: string, detail: string, picture: image, shared: bool, smart: bool }
+export struct RankItem { id: int, title: string, subtitle: string, value: string, share: float, picture: image, estimated: bool }
+export struct TileItem { id: int, title: string, subtitle: string, picture: image }
+export struct DayItem { label: string, value: string, share: float, today: bool }
+export struct MenuEntry { id: string, text: string, icon: image, danger: bool, separator: bool, checked: bool, more: bool }
+
+export global Nav {
+    in-out property <string> page: "home";
+    in-out property <int> playlist: -1;
+    in property <bool> can-go-back;
+    in property <[PlaylistItem]> playlists;
+    in property <int> downloads;
+    in property <string> room; // code of the joined room
+    in property <int> room-people;
+    callback go(string);
+    callback open-playlist(int);
+    callback playlist-menu(int, length, length);
+    callback move-playlist(int, int);
+    callback new-playlist();
+    callback back();
+}
+
+export global Player {
+    in property <string> title;
+    in property <string> artist;
+    in property <image> picture;
+    in property <bool> has-song;
+    in property <bool> playing;
+    in property <bool> loading;
+    in property <float> position; // 0..1
+    in property <string> time;
+    in property <string> length;
+    in property <float> length-seconds;
+    in property <float> volume;
+    in property <bool> muted;
+    in property <bool> shuffle;
+    in property <int> repeat;
+    in property <bool> favorite;
+    in property <bool> effects-on;
+    in property <bool> sleep-on;
+    in property <bool> panel-open;
+    in property <bool> locked; // in a room where only the host decides
+    in property <float> loop-a: -1;
+    in property <float> loop-b: -1;
+    in property <[float]> bands;
+    callback toggle(); callback next(); callback previous();
+    callback seek(float); callback set-volume(float); callback toggle-mute();
+    callback toggle-shuffle(); callback cycle-repeat(); callback toggle-favorite();
+    callback toggle-panel(); callback open-effects(); callback open-sleep(); callback open-mini();
+    callback song-menu(length, length);
+    pure callback time-at(float) -> string;
+}
+
+export global Songs {
+    in property <string> kind; // library, favorites, recent, playlist, artist...
+    in property <string> title;
+    in property <string> detail;
+    in property <image> picture;
+    in property <[SongItem]> items;
+    in property <int> count;
+    in property <int> selected;
+    in property <bool> movable;
+    in property <bool> smart;
+    in property <bool> shared;
+    in property <string> sort;
+    in property <bool> descending;
+    in property <string> empty-title;
+    in property <string> empty-text;
+    in-out property <string> filter;
+    in-out property <length> scroll;
+    callback play(int); callback click(int, bool, bool); callback menu(int, length, length); callback favorite(int);
+    callback play-all(bool); callback sort-by(string); callback filter-changed(string); callback move(int, int);
+    callback header-menu(length, length); callback import-files(); callback select-all(); callback delete-selected();
+}
+
+export global Queue {
+    in property <[SongItem]> items;
+    in property <int> current;
+    in property <string> detail;
+    callback play(int); callback remove(int); callback move(int, int); callback clear(); callback menu(int, length, length); callback save();
+}
+
+export global Home {
+    in property <string> greeting;
+    in-out property <int> period;
+    in property <string> total;
+    in property <string> total-detail;
+    in property <[DayItem]> days;
+    in property <[RankItem]> songs;
+    in property <[RankItem]> artists;
+    in property <[TileItem]> recent;
+    callback period-changed(int); callback play-song(int); callback open-artist(string); callback play-recent(int); callback recent-menu(int, length, length);
+}
+
+export global Popup {
+    in-out property <bool> menu-open;
+    in property <[MenuEntry]> menu;
+    in property <string> menu-title;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    in property <string> toast;
+    in property <bool> toast-shown;
+    callback menu-chosen(string);
+}

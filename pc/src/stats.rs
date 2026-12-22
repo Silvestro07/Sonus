@@ -63,19 +63,25 @@ impl Database {
             song_id: row.get(0)?, name: row.get(1)?, artist: row.get(2)?, listened_ms: row.get(3)?, plays: row.get(4)?, estimated: row.get(5)?,
         }))?.collect::<rusqlite::Result<_>>()?)
     }
-    /// Minutes for the last 7 days, oldest first (the activity chart).
-    pub fn last_week(&self) -> Result<[i64; 7]> {
-        let mut days = [0; 7];
-        let mut statement = self.connection.prepare_cached(
-            "SELECT CAST(julianday('now','localtime','start of day') - julianday(startedAt,'unixepoch','localtime','start of day') AS INTEGER), SUM(listenedMs)
-             FROM listens WHERE estimated=0 AND startedAt>=? GROUP BY 1")?;
-        for row in statement.query_map([now() - 8.0 * 86400.0], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))? {
-            let (ago, heard) = row?;
-            if (0..7).contains(&ago) { days[6 - ago as usize] = heard; }
-        }
-        Ok(days)
+    pub fn all_listened(&self) -> Result<std::collections::HashMap<i64, i64>> {
+        let mut statement = self.connection.prepare_cached("SELECT songId, SUM(listenedMs) FROM listens WHERE songId IS NOT NULL GROUP BY songId")?;
+        Ok(statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?)
+    }
+    /// The activity chart, oldest first: the last `count` days, or months. (year, month, day, weekday from Sunday, ms)
+    pub fn activity(&self, months: bool, count: i64) -> Result<Vec<Activity>> {
+        let (format, step) = if months { ("%Y-%m", "months") } else { ("%Y-%m-%d", "days") };
+        let start = if months { "start of month" } else { "start of day" };
+        let mut statement = self.connection.prepare_cached(&format!(
+            "WITH RECURSIVE slots(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM slots WHERE n<?1-1),
+             heard(slot, ms) AS (SELECT strftime('{format}', startedAt, 'unixepoch', 'localtime'), SUM(listenedMs) FROM listens WHERE estimated=0 AND startedAt>=?2 GROUP BY 1)
+             SELECT CAST(strftime('%m', day) AS INTEGER), CAST(strftime('%d', day) AS INTEGER), CAST(strftime('%w', day) AS INTEGER), COALESCE(ms,0)
+             FROM (SELECT n, date('now', 'localtime', '{start}', '-'||n||' {step}') AS day FROM slots) LEFT JOIN heard ON slot=strftime('{format}', day) ORDER BY n DESC"))?;
+        let since = now() - (count + 1) as f64 * if months { 31.0 } else { 1.0 } * 86400.0;
+        Ok(statement.query_map(params![count, since], |row| Ok(Activity { month: row.get(0)?, day: row.get(1)?, weekday: row.get(2)?, listened_ms: row.get(3)? }))?.collect::<rusqlite::Result<_>>()?)
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Activity { pub month: i64, pub day: i64, pub weekday: i64, pub listened_ms: i64 }
 
 #[cfg(test)]
 mod tests {
@@ -126,7 +132,7 @@ mod tests {
         assert_eq!(database.top_songs(Period::Week, 10).unwrap()[0].name, "Two");
         let artists = database.top_artists(Period::All, 10).unwrap();
         assert_eq!((artists.len(), artists[0].listened_ms), (1, 150_000));
-        assert_eq!(database.last_week().unwrap()[6], 150_000);
+        assert_eq!(database.activity(false, 7).unwrap()[6].listened_ms, 150_000);
         database.delete_songs(&[second]).unwrap();
         assert_eq!(database.totals(Period::All).unwrap().listened_ms, 150_000);
     }

@@ -1,0 +1,106 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Huge, Cover, Playing, Pill, Field, Empty } from "widgets.slint";
+import { Songs, SongItem, Player, Queue } from "state.slint";
+import { ListView } from "std-widgets.slint";
+
+export component SongRow inherits Rectangle {
+    in property <SongItem> item;
+    in property <int> number;
+    in property <bool> compact: false;
+    in property <bool> movable: false;
+    in property <bool> removable: false;
+    in property <bool> wide: true;
+    in property <length> album-width: 200px;
+    out property <length> drag-by: grip.pressed ? grip.mouse-y - grip.pressed-y : 0px;
+    callback play(); callback click(bool, bool); callback menu(length, length); callback favorite(); callback remove(); callback dropped(length);
+    height: root.compact ? 54px : 60px;
+    Rectangle {
+        y: 2px; height: parent.height - 4px; width: 100%; border-radius: 15px;
+        background: root.item.selected ? Theme.accent-soft : touch.has-hover || hot.has-hover ? Theme.hover : transparent;
+        border-width: root.item.selected ? 1px : 0px; border-color: Theme.accent-line;
+    }
+    touch := TouchArea {
+        property <bool> control; property <bool> shift;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { self.control = event.modifiers.control; self.shift = event.modifiers.shift; }
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) { root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+        }
+        clicked => { root.click(self.control, self.shift); }
+        double-clicked => { root.play(); }
+    }
+    HorizontalLayout { padding-left: 10px; padding-right: 8px; spacing: 13px;
+        hot := TouchArea { width: 26px; mouse-cursor: pointer; clicked => { root.play(); }
+            if root.item.current && !(touch.has-hover || self.has-hover) : Playing { moving: Player.playing; }
+            if !root.item.current && !(touch.has-hover || self.has-hover) : Small { text: root.number; color: Theme.muted; horizontal-alignment: center; width: 100%; height: 100%; }
+            if touch.has-hover || self.has-hover : Icon { source: @image-url("icons/play.svg"); size: 17px; tint: Theme.accent-bright; } }
+        VerticalLayout { alignment: center; Cover { width: root.compact ? 38px : 44px; height: self.width; radius: 11px; picture: root.item.picture; } }
+        VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; min-width: 60px;
+            Label { text: root.item.title; font-weight: 600; color: root.item.current ? Theme.accent-bright : Theme.text; }
+            Small { text: root.item.artist; } }
+        if root.wide && !root.compact : Small { text: root.item.album; width: root.album-width; }
+        if root.item.badge != "" : VerticalLayout { alignment: center; Rectangle { height: 20px; border-radius: 10px; background: Theme.accent-soft; HorizontalLayout { padding-left: 9px; padding-right: 9px; Text { text: root.item.badge; font-size: 10.5px; font-weight: 650; color: Theme.accent-bright; vertical-alignment: center; } } } }
+        if !root.compact : HorizontalLayout { width: 92px; alignment: end; Small { text: root.item.minutes; color: root.item.current ? Theme.accent-bright : Theme.sub; horizontal-alignment: right; } }
+        Small { text: root.item.length; width: 46px; horizontal-alignment: right; }
+        if !root.removable : VerticalLayout { alignment: center; IconButton { size: 32px; icon: root.item.favorite ? @image-url("icons/heart-fill.svg") : @image-url("icons/heart.svg"); active: root.item.favorite; opacity: root.item.favorite || touch.has-hover || self.has-hover ? 1 : 0; tip: @tr("Preferita"); clicked => { root.favorite(); } } }
+        if !root.removable : VerticalLayout { alignment: center; more := IconButton { size: 32px; icon: @image-url("icons/more.svg"); clicked => { root.menu(self.absolute-position.x, self.absolute-position.y + 34px); } } }
+        if root.removable : VerticalLayout { alignment: center; IconButton { size: 30px; icon: @image-url("icons/close.svg"); opacity: touch.has-hover || self.has-hover ? 1 : 0; enabled: !root.item.current; tip: @tr("Togli dalla coda"); clicked => { root.remove(); } } }
+        if root.movable : VerticalLayout { alignment: center; Rectangle { width: 24px; height: 32px; Icon { source: @image-url("icons/drag.svg"); size: 16px; tint: grip.pressed ? Theme.accent-bright : Theme.muted; } } }
+    }
+    grip := TouchArea { x: parent.width - 34px; width: root.movable ? 32px : 0px; mouse-cursor: grab;
+        changed pressed => { if (!self.pressed) { root.dropped(self.mouse-y - self.pressed-y); } } }
+}
+
+component Column inherits TouchArea {
+    in property <string> text; in property <string> key; in property <TextHorizontalAlignment> align: left;
+    mouse-cursor: pointer; clicked => { Songs.sort-by(root.key); }
+    Caps { width: 100%; height: 100%; horizontal-alignment: root.align; color: Songs.sort == root.key ? Theme.accent-bright : root.has-hover ? Theme.text : Theme.muted; text: root.text + (Songs.sort == root.key ? (Songs.descending ? " ↓" : " ↑") : ""); }
+}
+
+export component SongsPage inherits VerticalLayout {
+    spacing: Theme.gap;
+    property <bool> wide: root.width > 760px;
+    property <length> album-width: root.width * 0.22;
+    property <int> dragged: -1;
+    property <length> drag-by;
+    Card { height: 168px; vertical-stretch: 0;
+        Rectangle { width: 100%; height: 100%; border-radius: Theme.radius; background: @linear-gradient(100deg, Theme.accent.with-alpha(0.20) 0%, transparent 62%); }
+        HorizontalLayout { padding: 22px; spacing: 22px;
+            Cover { width: 124px; height: 124px; radius: 22px; picture: Songs.picture;
+                symbol: Songs.kind == "favorites" ? @image-url("icons/heart-fill.svg") : Songs.kind == "recent" ? @image-url("icons/clock.svg") : Songs.kind == "artist" ? @image-url("icons/user.svg") : Songs.smart ? @image-url("icons/spark.svg") : @image-url("icons/library.svg"); }
+            VerticalLayout { alignment: center; spacing: 5px; horizontal-stretch: 1;
+                Caps { text: Songs.kind == "playlist" ? (Songs.smart ? @tr("PLAYLIST INTELLIGENTE") : Songs.shared ? @tr("PLAYLIST CONDIVISA") : @tr("PLAYLIST")) : Songs.kind == "artist" ? @tr("ARTISTA") : @tr("LA TUA MUSICA"); }
+                Huge { text: Songs.title; }
+                Small { text: Songs.detail; font-size: 13px; }
+                HorizontalLayout { alignment: start; spacing: 9px; padding-top: 7px;
+                    Pill { primary: true; icon: @image-url("icons/play.svg"); text: @tr("Riproduci"); enabled: Songs.count > 0; clicked => { Songs.play-all(false); } }
+                    Pill { icon: @image-url("icons/shuffle.svg"); text: @tr("Casuale"); enabled: Songs.count > 0; clicked => { Songs.play-all(true); } }
+                    if Songs.kind == "library" || (Songs.kind == "playlist" && !Songs.smart) : Pill { icon: @image-url("icons/folder.svg"); text: @tr("Importa"); clicked => { Songs.import-files(); } }
+                    if Songs.kind == "playlist" || Songs.kind == "library" : extra := IconButton { icon: @image-url("icons/more.svg"); tip: @tr("Altro"); clicked => { Songs.header-menu(self.absolute-position.x, self.absolute-position.y + 40px); } }
+                }
+            }
+            VerticalLayout { alignment: end; Field { width: root.wide ? 230px : 160px; icon: @image-url("icons/search.svg"); placeholder: @tr("Filtra"); clearable: true; text <=> Songs.filter; edited(text) => { Songs.filter-changed(text); } } }
+        }
+    }
+    Card { vertical-stretch: 1;
+        if Songs.count == 0 : Empty { icon: @image-url("icons/music.svg"); title: Songs.empty-title; text: Songs.empty-text; }
+        if Songs.count > 0 : VerticalLayout { padding: 10px; padding-top: 4px;
+            HorizontalLayout { height: 34px; padding-left: 10px; padding-right: 26px; spacing: 13px;
+                Column { width: 26px; text: "#"; key: ""; align: center; }
+                Column { text: @tr("TITOLO"); key: "title"; horizontal-stretch: 1; }
+                if root.wide : Column { text: @tr("ALBUM"); key: "album"; width: root.album-width; }
+                Column { width: 92px; text: @tr("ASCOLTATA"); key: "minutes"; align: right; }
+                Column { width: 60px; text: @tr("DURATA"); key: "length"; align: right; }
+                Rectangle { width: Songs.movable ? 104px : 68px; }
+            }
+            Rectangle { height: 1px; background: Theme.line; }
+            list := ListView { vertical-stretch: 1; mouse-drag-pan-enabled: false; content-y <=> Songs.scroll;
+                for item[index] in Songs.items : SongRow {
+                    item: item; number: index + 1; movable: Songs.movable; wide: root.wide; album-width: root.album-width;
+                    play => { Songs.play(index); } click(control, shift) => { Songs.click(index, control, shift); } menu(x, y) => { Songs.menu(index, x, y); } favorite => { Songs.favorite(index); }
+                    changed drag-by => { root.dragged = self.drag-by == 0px ? -1 : index; root.drag-by = self.drag-by; }
+                    dropped(distance) => { root.dragged = -1; if (abs(distance / 60px) >= 0.5) { Songs.move(index, (index + round(distance / 60px)).clamp(0, Songs.count - 1)); } }
+                    if root.dragged >= 0 && root.dragged != index && index == (root.dragged + round(root.drag-by / 60px)).clamp(0, Songs.count - 1) : Rectangle { height: 3px; border-radius: 1.5px; background: Theme.accent; y: root.drag-by > 0px ? parent.height - 2px : 0px; }
+                }
+            }
+        }
+    }
+}

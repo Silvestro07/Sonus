@@ -1,0 +1,56 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Pill, Field, Cover, Toggle } from "widgets.slint";
+
+export global Dialog {
+    in-out property <string> kind; // "" = closed
+    in-out property <string> title; in-out property <string> text; in-out property <string> confirm;
+    in-out property <bool> danger;
+    in-out property <string> a; in-out property <string> b; in-out property <string> c; in-out property <string> note;
+    in-out property <image> picture; in-out property <bool> option; in property <bool> option-shown;
+    callback accepted(); callback cancelled(); callback choose-picture(); callback remove-picture();
+}
+
+export component Frame inherits Rectangle {
+    in property <string> title; in property <length> wide: 440px;
+    callback close();
+    width: root.wide; height: body.preferred-height;
+    border-radius: 26px; background: Theme.surface; border-width: 1px; border-color: Theme.line;
+    drop-shadow-blur: 70px; drop-shadow-color: #000000B0; drop-shadow-offset-y: 18px;
+    Rectangle { width: 100%; height: 100%; border-radius: 26px; background: @linear-gradient(160deg, Theme.accent.with-alpha(0.13) 0%, transparent 45%); }
+    TouchArea { }
+    body := VerticalLayout { padding: 24px; spacing: 15px;
+        HorizontalLayout { height: 30px; Text { text: root.title; font-size: 19px; font-weight: 700; color: Theme.text; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; } IconButton { size: 30px; icon: @image-url("icons/close.svg"); tip: @tr("Chiudi"); clicked => { root.close(); } } }
+        @children
+    }
+}
+
+export component DialogLayer inherits Rectangle {
+    if Dialog.kind != "" : Rectangle {
+        background: #05050AB8;
+        TouchArea { clicked => { Dialog.cancelled(); } scroll-event(event) => { return accept; } }
+        if Dialog.kind == "confirm" : Frame { title: Dialog.title; close => { Dialog.cancelled(); }
+            Text { text: Dialog.text; color: Theme.sub; font-size: 13.5px; wrap: word-wrap; }
+            if Dialog.option-shown : HorizontalLayout { spacing: 12px; Label { text: Dialog.note; horizontal-stretch: 1; wrap: word-wrap; } Toggle { checked <=> Dialog.option; } }
+            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } Pill { text: Dialog.confirm; primary: !Dialog.danger; danger: Dialog.danger; clicked => { Dialog.accepted(); } } }
+        }
+        if Dialog.kind == "playlist" || Dialog.kind == "song" : Frame { title: Dialog.title; wide: 560px; close => { Dialog.cancelled(); }
+            HorizontalLayout { spacing: 20px;
+                VerticalLayout { spacing: 9px; alignment: start;
+                    Cover { width: 164px; height: 164px; radius: 20px; picture: Dialog.picture; TouchArea { mouse-cursor: pointer; clicked => { Dialog.choose-picture(); } } }
+                    HorizontalLayout { alignment: center; spacing: 6px; Pill { height: 30px; pad: 12px; text: @tr("Scegli foto"); clicked => { Dialog.choose-picture(); } } if Dialog.picture.width > 0 : IconButton { size: 30px; icon: @image-url("icons/trash.svg"); tip: @tr("Rimuovi foto"); clicked => { Dialog.remove-picture(); } } } }
+                VerticalLayout { spacing: 9px; horizontal-stretch: 1; alignment: start;
+                    Caps { text: Dialog.kind == "song" ? @tr("TITOLO") : @tr("NOME"); height: 16px; } first := Field { text <=> Dialog.a; accepted => { Dialog.accepted(); } init => { self.focus(); } }
+                    Caps { text: Dialog.kind == "song" ? @tr("ARTISTA") : @tr("DESCRIZIONE"); height: 16px; } Field { text <=> Dialog.b; accepted => { Dialog.accepted(); } }
+                    if Dialog.kind == "song" : Caps { text: @tr("ALBUM"); height: 16px; } if Dialog.kind == "song" : Field { text <=> Dialog.c; accepted => { Dialog.accepted(); } }
+                    if Dialog.option-shown : HorizontalLayout { height: 34px; Small { text: @tr("Scrivi i dati anche nel file"); horizontal-stretch: 1; } VerticalLayout { alignment: center; Toggle { checked <=> Dialog.option; } } }
+                    if Dialog.note != "" : Small { text: Dialog.note; font-size: 11px; color: Theme.muted; }
+                }
+            }
+            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } Pill { text: @tr("Salva"); primary: true; clicked => { Dialog.accepted(); } } }
+        }
+        if Dialog.kind == "text" : Frame { title: Dialog.title; close => { Dialog.cancelled(); }
+            if Dialog.text != "" : Text { text: Dialog.text; color: Theme.sub; font-size: 13.5px; wrap: word-wrap; }
+            Field { text <=> Dialog.a; placeholder: Dialog.note; accepted => { Dialog.accepted(); } init => { self.focus(); } }
+            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } Pill { text: Dialog.confirm; primary: true; enabled: Dialog.a != ""; clicked => { Dialog.accepted(); } } }
+        }
+    }
+}

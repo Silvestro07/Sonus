@@ -16,3 +16,4 @@ pub mod files;
 pub mod downloads;
 pub mod matching;
 pub mod updates;
+pub mod queue;

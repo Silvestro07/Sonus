@@ -14,13 +14,17 @@ cpal = "0.18"
 image = "0.25.10"
 lofty = "0.26.0"
 md-5 = "0.11.0"
+raw-window-handle = "0.6"
 realfft = "3.5.1"
 regex = "1.13.2"
+rfd = "0.18.0"
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11.3"
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "system-tray", "raw-window-handle-06", "accessibility"] }
 symphonia = { version = "0.6", features = ["all"] }
+trash = "5.4.2"
 ureq = { version = "3", default-features = false, features = ["native-tls", "gzip", "json"] }
 windows = { version = "0.101.0", features = ["Win32_Media_MediaFoundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct3D", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Dxgi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_Foundation", "Win32_System_Variant"] }
 windows-core = "0.101.0"
@@ -44,3 +48,6 @@ opt-level = 0
 debug = false
 [profile.dev.package.realfft]
 opt-level = 2
+
+[build-dependencies]
+slint-build = "1.19.1"

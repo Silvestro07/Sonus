@@ -50,6 +50,24 @@ pub fn read_tags(path: &Path, covers: &Path) -> Tags {
     if tags.artist.is_empty() && let Some((artist, title)) = tags.title.split_once(" - ") { (tags.artist, tags.title) = (artist.trim().to_owned(), title.trim().to_owned()); }
     tags
 }
+/// Every audio file in `paths` (folders included), with its tags; copied into `copy_to` when given.
+pub fn read_for_import(paths: &[PathBuf], covers: &Path, copy_to: Option<&Path>) -> Vec<(PathBuf, Tags)> {
+    let mut waiting = paths.to_vec();
+    let mut found = Vec::new();
+    while let Some(path) = waiting.pop() {
+        if path.is_dir() { waiting.extend(std::fs::read_dir(&path).into_iter().flatten().flatten().filter(|entry| entry.file_type().is_ok_and(|kind| !kind.is_symlink())).map(|entry| entry.path())); }
+        else if is_audio(&path) { found.push(path); }
+    }
+    found.sort();
+    found.into_iter().map(|path| {
+        let tags = read_tags(&path, covers);
+        let copied = copy_to.filter(|folder| !path.starts_with(folder)).and_then(|folder| {
+            let target = unique_path(folder, path.file_stem()?.to_str()?, path.extension()?.to_str()?);
+            std::fs::copy(&path, &target).ok().map(|_| target)
+        });
+        (copied.unwrap_or(path), tags)
+    }).collect()
+}
 pub fn write_tags(path: &Path, title: &str, artist: &str, album: &str, cover: Option<&Path>) -> Result<()> {
     let file = lofty::read_from_path(path)?;
     let mut tag = file.primary_tag().cloned().unwrap_or_else(|| Tag::new(file.primary_tag_type()));
