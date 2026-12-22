@@ -130,7 +130,7 @@ export global Stats {
     in-out property <int> period: 3;
     in property <string> total; in property <string> plays; in property <string> songs-count; in property <string> artists-count; in property <string> average; in property <string> note;
     in property <[RankItem]> songs; in property <[RankItem]> artists; in property <[RankItem]> favorites;
-    callback period-changed(int); callback play(int); callback play-all(); callback open-recap();
+    callback period-changed(int); callback play(int); callback play-all();
 }
 export global Jobs { in property <[JobItem]> items; callback retry(int); callback cancel(int); callback clear(); callback open-folder(); }
 export global Options {

@@ -128,7 +128,7 @@ impl App {
                     state.last.set(Some(sonus::db::now()));
                     state.problem.borrow_mut().clear();
                     if state.account.borrow().as_ref() != Some(&account) { app.keep_account(Some(account)); }
-                    if changed { app.start_shared(); app.refresh_playlists(); app.refresh_page(false); app.song_shown(); }
+                    if changed { app.fill_covers(); app.start_shared(); app.refresh_playlists(); app.refresh_page(false); app.song_shown(); }
                 }
                 Err(error) => {
                     if error.downcast_ref::<Refused>().is_some_and(|refused| refused.code == "signed_out") { return app.signed_out(explain(&error)); }

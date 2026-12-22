@@ -1,6 +1,8 @@
 # Sonus
 
-Player musicale per Windows stile Spotify: playlist, ricerca e download da YouTube, import da Spotify, testi sincronizzati, video di sfondo, equalizzatore, loop A-B, taglio audio.
+Player musicale per Windows, veloce e leggero (scritto in Rust): playlist, ricerca e streaming da YouTube, import da Spotify, testi sincronizzati, video, statistiche di ascolto, stanze per ascoltare insieme, account per avere tutto su ogni PC, equalizzatore, loop A-B, taglio e mix.
+
+*A fast, light music player for Windows, in Italian and English.*
 
 ## ⬇️ Scarica
 

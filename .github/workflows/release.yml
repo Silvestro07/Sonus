@@ -1,6 +1,6 @@
 name: Crea installer e release
 
-# Parte da solo a ogni push su main: se la VERSION in app/config.py non ha ancora una release, crea l'installer e la pubblica.
+# Parte da solo a ogni push su main: se la versione in pc/Cargo.toml non ha ancora una release, crea l'installer e la pubblica.
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $version = python -c "import re;print(re.search(r'VERSION\s*=\s*\x22([^\x22]+)\x22', open('app/config.py', encoding='utf-8').read()).group(1))"
+          $version = (Select-String -Path pc/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Controlla se la release esiste gia'
@@ -35,7 +35,13 @@ jobs:
       - uses: actions/setup-python@v5
         if: steps.check.outputs.exists == 'false'
         with:
-          python-version: "3.12"
+          python-version: "3.13"
+
+      - name: Prepara Rust
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
 
       - name: Installa Inno Setup
         if: steps.check.outputs.exists == 'false'
@@ -43,7 +49,7 @@ jobs:
 
       - name: Crea Sonus.exe e l'installer
         if: steps.check.outputs.exists == 'false'
-        run: python sonus_build.py --ci
+        run: python pc/pack.py
 
       - name: Copia con nome fisso (link di download sempre uguale)
         if: steps.check.outputs.exists == 'false'
@@ -60,4 +66,4 @@ jobs:
           files: |
             installer/Sonus_Setup_v${{ steps.version.outputs.version }}.exe
             installer/Sonus_Setup.exe
-          generate_release_notes: true
+          body_path: pc/NOTE.md

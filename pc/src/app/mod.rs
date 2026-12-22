@@ -14,7 +14,7 @@ pub struct App {
     pub db: RefCell<Database>, pub settings: RefCell<Settings>,
     pub engine: RefCell<Engine>, pub queue: RefCell<Queue>, pub loader: Arc<Loader>, pub youtube: Arc<YouTube>, pub downloads: Downloads,
     pub pictures: Rc<Pictures>, pub rows: Rc<Rows>, pub queue_rows: Rc<Rows>,
-    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State, pub system: system::State, pub room: rooms::State, pub shared: shared::State, pub account: account::State,
+    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State, pub system: system::State, pub room: rooms::State, pub shared: shared::State, pub account: account::State, pub filling: Cell<bool>,
     menu_actions: RefCell<Vec<Option<menu::Action>>>, menu_place: Cell<(f32, f32)>, toast_timer: Timer,
     dialog_accept: RefCell<Option<dialogs::Accept>>, dialog_picture: RefCell<Option<Option<String>>>,
     history: RefCell<Vec<String>>, tick: Timer,
@@ -257,7 +257,7 @@ pub fn run() -> anyhow::Result<()> {
     let app = Rc::new(App {
         rows: Rows::new(pictures.clone(), false), queue_rows: Rows::new(pictures.clone(), true), pictures, ui, paths, runtime,
         db: RefCell::new(db), settings: RefCell::new(settings), engine: RefCell::new(Engine::new()), queue: RefCell::default(), loader, youtube, downloads,
-        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(), system: Default::default(), room: Default::default(), shared: Default::default(), account: Default::default(),
+        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(), system: Default::default(), room: Default::default(), shared: Default::default(), account: Default::default(), filling: Default::default(),
         menu_actions: RefCell::default(), menu_place: Cell::default(), toast_timer: Timer::default(), dialog_accept: RefCell::default(), dialog_picture: RefCell::default(),
         history: RefCell::default(), tick: Timer::default(),
     });

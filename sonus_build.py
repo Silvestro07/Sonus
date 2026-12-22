@@ -22,7 +22,7 @@ DATA_DIR = os.path.join(ROAMING, "Sonus")
 REPO_URL = "https://github.com/DaRealDante/Sonus"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CI = "--ci" in sys.argv
-SKIP_DIRS = {".git", ".venv", "build", "dist", "build_bin", "installer", "__pycache__"}
+SKIP_DIRS = {".git", ".venv", "build", "dist", "build_bin", "installer", "__pycache__", "target"}
 
 
 def say(text=""):
@@ -104,18 +104,9 @@ def fileMd5(path):
 
 
 def appVersion(root=None):
-    with open(os.path.join(root or HOME, "app", "config.py"), encoding="utf-8") as handle:
-        match = re.search(r'VERSION\s*=\s*"([^"]+)"', handle.read())
+    with open(os.path.join(root or HOME, "pc", "Cargo.toml"), encoding="utf-8") as handle:
+        match = re.search(r'^version = "([^"]+)"', handle.read(), re.M)
     return match.group(1) if match else "0"
-
-
-def findIscc():
-    candidates = [
-        os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Inno Setup 6", "ISCC.exe"),
-        os.path.join(os.environ.get("ProgramFiles", ""), "Inno Setup 6", "ISCC.exe"),
-        os.path.join(LOCAL, "Programs", "Inno Setup 6", "ISCC.exe"),
-    ]
-    return next((path for path in candidates if os.path.isfile(path)), None)
 
 
 def restoreUpdateRepo():
@@ -139,83 +130,17 @@ def build(root=None):
     root = root or HOME
     if not CI:
         restoreUpdateRepo()
-    os.chdir(root)
-    venvPython = os.path.join(root, ".venv", "Scripts", "python.exe")
-    if not os.path.isfile(venvPython):
-        say("[1/4] Creo l'ambiente Python...")
-        run([sys.executable, "-m", "venv", ".venv"])
-    else:
-        say("[1/4] Ambiente Python trovato")
-
-    hashFile = os.path.join(root, ".venv", "requirements.md5")
-    currentHash = fileMd5("requirements.txt")
-    previousHash = open(hashFile).read().strip() if os.path.isfile(hashFile) else ""
-    if currentHash != previousHash:
-        say("[2/4] Installo le librerie (solo la prima volta o se sono cambiate)...")
-        run([venvPython, "-m", "pip", "install", "--disable-pip-version-check", "-q", "--upgrade", "-r", "requirements.txt"])
-        with open(hashFile, "w") as handle:
-            handle.write(currentHash)
-    else:
-        say("[2/4] Librerie gia' aggiornate")
-
-    version = appVersion(root)
-    os.makedirs("build_bin", exist_ok=True)
-    for name, code in (("deno.exe", "import deno;print(deno.find_deno_bin())"),
-                       ("ffmpeg.exe", "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())")):
-        target = os.path.join("build_bin", name)
-        if not os.path.isfile(target):
-            sourcePath = subprocess.run([venvPython, "-c", code], capture_output=True, text=True).stdout.strip()
-            if not sourcePath or not os.path.isfile(sourcePath):
-                fail(f"{name} non trovato")
-            shutil.copy2(sourcePath, target)
-
-    say(f"[3/4] Creo Sonus.exe (versione {version})...")
-    if not CI:
         subprocess.run(["taskkill", "/im", "Sonus.exe", "/f"], capture_output=True)
-    run([venvPython, "-m", "PyInstaller", "--noconfirm", "--windowed", "--log-level", "ERROR",
-         "--name", "Sonus", "--icon", os.path.join("assets", "icon.ico"),
-         "--add-data", "assets;assets",
-         "--add-binary", r"build_bin\deno.exe;bin", "--add-binary", r"build_bin\ffmpeg.exe;bin",
-         "--collect-submodules", "yt_dlp", "--collect-all", "yt_dlp_ejs", "--collect-all", "sounddevice",
-         "--collect-submodules", "spotify_scraper", "--hidden-import", "scipy.signal", "--collect-submodules", "paho",
-         "--collect-all", "winrt", "--hidden-import", "winrt.windows.media", "--hidden-import", "winrt.windows.media.playback",
-         "--hidden-import", "winrt.windows.storage", "--hidden-import", "winrt.windows.storage.streams", "--hidden-import", "winrt.windows.foundation",
-         "--exclude-module", "imageio_ffmpeg", "--exclude-module", "tkinter", "main.py"])
-
-    say("[4/4] Creo l'installer da condividere...")
-    iscc = findIscc()
-    if not iscc:
-        say("Inno Setup non trovato: provo a installarlo con winget (solo la prima volta)...")
-        subprocess.run(["winget", "install", "-e", "--id", "JRSoftware.InnoSetup", "--scope", "user",
-                        "--accept-package-agreements", "--accept-source-agreements"], capture_output=True)
-        iscc = findIscc()
-    if not iscc and CI:
-        fail("Inno Setup non trovato sul server di build")
-    if not iscc:
-        portable = os.path.join(root, f"Sonus_portable_v{version}")
-        shutil.make_archive(portable, "zip", os.path.join(root, "dist", "Sonus"))
-        say()
-        say("Inno Setup non e' installato, quindi ho creato solo la versione portatile:")
-        say(f"  {portable}.zip")
-        say("Per avere l'installer: installa Inno Setup dalla pagina che si apre ora, poi riapri questo file.")
-        webbrowser.open("https://jrsoftware.org/isdl.php")
-        finish(0)
-
-    environment = dict(os.environ, KM_VERSION=version)
-    run([iscc, "/Q", "installer.iss"], env=environment)
+    if not shutil.which("cargo"):
+        fail("Per creare Sonus 2 serve Rust (https://rustup.rs) con i Visual C++ Build Tools. Per installarlo e basta usa Sonus_Setup.exe")
+    version = appVersion(root)
+    run([sys.executable, os.path.join(root, "pc", "pack.py")])
     setupPath = os.path.join(root, "installer", f"Sonus_Setup_v{version}.exe")
     if CI:
-        say(f"Installer pronto: {setupPath}")
         sys.exit(0)
     say("Installo / aggiorno Sonus su questo PC...")
     run([setupPath, "/SILENT", "/NOCANCEL", "/TASKS=desktopicon"])
-    say()
-    say("==========================================")
-    say(f" FATTO! Sonus v{version} e' installato e aggiornato.")
-    say()
-    say(" Per i tuoi amici manda il file:")
-    say(f"   {setupPath}")
-    say("==========================================")
+    say(f"FATTO! Sonus v{version} e' installato. Per i tuoi amici manda il file: {setupPath}")
     subprocess.run(["explorer", os.path.join(root, "installer")])
     finish(0)
 
@@ -283,7 +208,7 @@ def publish():
     tag = f"v{version}"
     remoteTags = git("ls-remote", "--tags", "origin", check=False, capture=True).stdout
     if f"refs/tags/{tag}" in remoteTags:
-        fail(f"La versione {version} e' gia' pubblicata. Serve una versione nuova (VERSION in app/config.py).")
+        fail(f"La versione {version} e' gia' pubblicata. Serve una versione nuova (version in pc/Cargo.toml).")
     # Always publish from the "main" branch, whatever branch this folder is on (e.g. a copy prepared on another branch).
     branch = git("rev-parse", "--abbrev-ref", "HEAD", check=False, capture=True).stdout.strip()
     if branch and branch != "main" and branch != "HEAD":

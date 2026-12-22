@@ -19,7 +19,7 @@ OutputBaseFilename=Sonus_Setup_v{#MyAppVersion}
 SetupIconFile=assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
 UninstallDisplayName={#MyAppName}
-Compression=lzma2/fast
+Compression=lzma2/normal
 SolidCompression=no
 WizardStyle=modern
 CloseApplications=force
@@ -33,6 +33,9 @@ Name: "desktopicon"; Description: "Crea un'icona sul desktop"; GroupDescription:
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\runtime"
+; The old "Aggiorna" shortcut rebuilt the 1.x app from its Python source
+Type: files; Name: "{autoprograms}\Sonus - Aggiorna.lnk"
 
 [Files]
 Source: "dist\Sonus\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -46,17 +49,11 @@ Root: HKCU; Subkey: "Software\Classes\sonus\shell\open\command"; ValueType: stri
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon
-Name: "{autoprograms}\Sonus - Aggiorna"; Filename: "{localappdata}\Sonus\Sorgente\INSTALLA_E_AGGIORNA.bat"; WorkingDir: "{localappdata}\Sonus\Sorgente"; IconFilename: "{app}\{#MyAppExe}"; Check: SourceExists
 
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "Avvia Sonus"; Flags: nowait postinstall
 
 [Code]
-function SourceExists: Boolean;
-begin
-  Result := FileExists(ExpandConstant('{localappdata}\Sonus\Sorgente\sonus_build.py'));
-end;
-
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then

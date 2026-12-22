@@ -4,32 +4,35 @@ Leggi questo file prima di tutto: spiega cosa fa il codice, dove stanno le cose 
 così non serve rileggere tutto il repository da zero. Tienilo aggiornato quando cambi qualcosa di importante.
 
 ## Cos'è
-Player musicale per Windows in stile Spotify (Python 3 + PySide6/Qt), più un port Android nella cartella `android/`.
-Funzioni: libreria e playlist, ricerca e streaming/download da YouTube (yt-dlp), import da Spotify, testi
-sincronizzati, video di sfondo, equalizzatore 10 bande, effetti (velocità, riverbero, bass boost), loop A-B, taglio
-audio, "Ascolta insieme" (stanze via MQTT), playlist condivise, aggiornamenti automatici da GitHub Releases.
-Testi dell'interfaccia e messaggi di log sono in italiano; commenti e nomi nel codice in inglese, camelCase.
+Player musicale per Windows. **Dalla 2.0 l'app Windows è in Rust + Slint, in `pc/`**; il codice Python in `app/` resta
+perché è il backend dell'app Android (`android/`) e contiene la configurazione del server delle stanze che `pc/build.rs` legge.
+Interfaccia in italiano (il testo italiano è la chiave) e inglese (`pc/lang/en/LC_MESSAGES/sonus.po`).
 
-## Avvio, build, test
-- Avvio sviluppo: `python main.py` (dipendenze in `requirements.txt`).
-- Build Windows: `sonus_build.py` / `INSTALLA_E_AGGIORNA.bat` (PyInstaller + Inno Setup `installer.iss`).
-  Release: workflow `.github/workflows/release.yml` (push su `main`).
-- Dati utente: `%APPDATA%\Sonus` (`library.db` SQLite, `settings.json`, `log.txt`, `temp/`, `stream_cache.json`).
-  In test si usa `SONUS_DATA_DIR` (lo imposta `tests/conftest.py`).
-- Test PC: `QT_QPA_PLATFORM=offscreen python -m pytest tests -q`.
-  - I test di stanze/playlist condivise (`test_together`, `test_ui_together`, `test_session_link`, `test_room_files`,
-    parte di `test_playlist_sync`) richiedono `mosquitto` nel PATH: senza, danno errore in setup (non è un bug).
-    amqtt NON è un sostituto valido (fallisce anche sul codice originale).
-  - `test_discord_presence::test_presenceTalksToDiscordPipe` fallisce su Windows (AF_UNIX): preesistente.
-  - Con Python 3.14 + PySide6 6.11 l'esecuzione di `test_streaming.py` + `test_ui_streaming.py` nello stesso processo
-    va in segfault a volte, anche sul `main` originale: è un problema dell'ambiente, non del codice. Esegui i file
-    separatamente se succede.
+## App Windows (`pc/`)
+- Sviluppo: `pc\dev.cmd run`, `pc\dev.cmd test`. `SONUS_DATA_DIR` = cartella dati di prova, `SONUS_RUNTIME` = cartella con
+  ffmpeg/deno/python/engine, `SONUS_TEST_SCRIPT` guida l'app nelle build di debug (vedi `debug_script` in `src/app/mod.rs`).
+- Installer: `python pc/pack.py` (scarica il runtime con impronte fisse, compila, Inno Setup `installer.iss`). Release: push su
+  `main` con una `version` nuova in `pc/Cargo.toml` (`.github/workflows/release.yml`; note in `pc/NOTE.md`).
+- Libreria (`src/*.rs`): `db` (SQLite, stesso file della 1.x + `listens`, `syncDocs`; copia in `backup_1.x`), `stats`, `queue`,
+  `engine`/`dsp`/`source`/`stream`/`loader` (audio), `video` (Media Foundation), `youtube` (yt-dlp in un Python separato,
+  `helper/sonus_youtube.py`), `matching`, `web` (Deezer/YouTube/Spotify), `lyrics`, `downloads`, `files`, `mixing`, `link`
+  (server delle stanze, messaggi cifrati, invio file), `room` (logica delle stanze, voti, voci, unione delle playlist),
+  `versions` (playlist ↔ versione da unire), `account` (chiavi, server, sincronizzazione), `release`/`updates`, `desktop`.
+- Applicazione (`src/app/*.rs`) + pagine (`ui/*.slint`): `playback`, `lists`, `home`, `pages`, `nowplaying`, `web`, `studio`
+  (taglia/mix), `rooms`, `shared`, `account`, `system` (tray, tasti multimediali, Discord, mini player, aggiornamenti).
+- Stanze: stessi messaggi della 1.x. Le novità stanno in `info` (nome, host, regole), campi in più di `presence` (`app`, `up`,
+  `skip`) e `msg` di tipo `chat`: le versioni vecchie li ignorano. `tests/data/rooms_1x.json` contiene risultati del codice 1.x.
+- Account: `server/` (Cloudflare Worker + D1, `local.js` per provarlo con deno). La password non esce dal PC (Argon2id), i dati
+  sono cifrati con una chiave che il server non vede; il codice di recupero è l'unico altro modo per aprirli. Indirizzo in
+  `ACCOUNTS` (`src/config.rs`). Prova: `SONUS_TEST_ACCOUNTS=http://127.0.0.1:8787`.
+
+## Versione Python (1.x, usata da Android)
+- Test: `QT_QPA_PLATFORM=offscreen python -m pytest tests -q` (le stanze richiedono `mosquitto` nel PATH).
 - Test backend Android (senza SDK): `python android/tools/prepare_core.py --source . --output <dir>` poi
   `PYTHONPATH="android/app/src/main/python;<dir>" python -m pytest android/tests -q` (`:` invece di `;` su Linux).
-- APK: workflow `.github/workflows/android.yml` (branch `android` e `Android-Sonus`), oppure in locale con JDK 17/21,
-  Android SDK 35 e CPython 3.10 completo: `cd android && gradlew assembleDebug` (vedi `android/DEPENDENCIES.md`).
+- APK: workflow `.github/workflows/android.yml` (branch `android` e `Android-Sonus`), oppure `cd android && gradlew assembleDebug`.
 
-## Mappa del codice PC (`app/`)
+### Mappa di `app/`
 | File | Cosa fa |
 | --- | --- |
 | `main.py` | Avvio: diagnostica/log, istanza singola, `MainWindow`. |

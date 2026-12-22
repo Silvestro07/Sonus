@@ -1,4 +1,10 @@
-# Sonus v1.0.9
+# Sonus 2.0
+
+Dalla 2.0 l'app per Windows è scritta in Rust (cartella `pc/`). Novità: vedi `pc/NOTE.md`. Per compilarla servono Rust e i Visual C++ Build Tools:
+`python pc/pack.py` crea `installer\Sonus_Setup_vX.exe`. Per pubblicare basta alzare `version` in `pc/Cargo.toml` e mandare su `main`: GitHub crea l'installer da solo.
+Quello che segue descrive le versioni 1.x; stanze, playlist condivise e dati funzionano allo stesso modo.
+
+# Sonus 1.x
 
 
 ## Installare / aggiornare (tu)

@@ -44,7 +44,7 @@ export component StatsPage inherits VerticalLayout {
     spacing: Theme.gap;
     Head { over: @tr("QUANTO ASCOLTI"); title: @tr("Statistiche"); detail: Stats.note;
         VerticalLayout { alignment: center; Segmented { options: [@tr("Settimana"), @tr("Mese"), @tr("Anno"), @tr("Sempre")]; current <=> Stats.period; chosen(period) => { Stats.period-changed(period); } } }
-        VerticalLayout { alignment: center; Pill { icon: @image-url("icons/spark.svg"); text: @tr("Il tuo anno"); clicked => { Stats.open-recap(); } } } }
+        }
     HorizontalLayout { height: 96px; spacing: Theme.gap; Number { title: @tr("ASCOLTO"); value: Stats.total; } Number { title: @tr("AL GIORNO"); value: Stats.average; } Number { title: @tr("RIPRODUZIONI"); value: Stats.plays; } Number { title: @tr("CANZONI"); value: Stats.songs-count; } Number { title: @tr("ARTISTI"); value: Stats.artists-count; } }
     HorizontalLayout { vertical-stretch: 1; spacing: Theme.gap;
         Ranking { title: @tr("CANZONI PIÙ ASCOLTATE"); items: Stats.songs; note: @tr("Ancora niente in questo periodo"); clicked(index) => { Stats.play(index); } }

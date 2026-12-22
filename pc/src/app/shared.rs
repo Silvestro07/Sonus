@@ -84,9 +84,17 @@ impl App {
         let done = self.db.borrow().set_shared(id, code, &merged);
         self.checked(done);
         self.shared.changes.set(self.db.borrow().changes());
+        self.fill_covers();
         if first { self.toast(&trf("Playlist condivisa \"{}\" aggiunta", &[merged["name"].as_str().unwrap_or_default()])); }
         self.refresh_playlists();
         if self.page() == "playlist" && self.list.playlist.get() == id { self.refresh_page(false); }
+    }
+    /// Songs that arrived from others or from another PC get their cover, one at a time.
+    pub fn fill_covers(self: &Rc<Self>) {
+        if self.filling.replace(true) { return; }
+        let wanted: Vec<(i64, String)> = self.db.borrow().all_songs().unwrap_or_default().into_iter().filter(|song| song.cover.is_none()).filter_map(|song| Some((song.id, sonus::web::video_id(song.url.as_deref()?)?.to_owned()))).take(400).collect();
+        let covers = self.paths.covers();
+        self.background(move || for (id, video) in wanted { if let Some(cover) = sonus::downloads::video_cover(&covers, &video) { on_ui(move |app| { let done = app.db.borrow().set_cover(id, &cover.to_string_lossy()); app.checked(done); app.reload_song(id); }); } }, |app, ()| { app.filling.set(false); app.refresh_playlists(); });
     }
     pub(super) fn stop_shared(&self) -> bool { self.shared.link.borrow().as_ref().is_some_and(|link| { let was = link.connected(); link.stop(); was }) }
 }
