@@ -104,3 +104,54 @@ export global Popup {
     in property <bool> toast-shown;
     callback menu-chosen(string);
 }
+export struct LoopItem { id: int, name: string, detail: string, active: bool }
+export struct JobItem { id: int, title: string, detail: string, progress: float, stage: string, active: bool, failed: bool, done: bool }
+export struct SettingItem { id: string, kind: string, title: string, detail: string, on: bool, text: string, options: [string], current: int, color: color, colors: [color] }
+
+export global Panel {
+    in-out property <int> tab;
+    in property <image> wave; in property <string> wave-note;
+    in property <bool> loop-on; in-out property <string> from; in-out property <string> to;
+    in property <[LoopItem]> loops;
+    callback select(float, float); callback set-a(); callback set-b(); callback edited(); callback toggle(); callback clear(); callback save(); callback cut();
+    callback play-loop(int); callback loop-menu(int, length, length);
+}
+export global Sound {
+    in-out property <string> sheet; // "", "effects", "sleep"
+    in property <float> rate: 1; in property <bool> keep-pitch: true; in property <float> wet; in property <float> size: 1.8; in property <float> bass; in property <int> preset;
+    callback set(string, float); callback use-preset(int); callback export-song();
+    in property <string> sleep-left; in property <float> sleep-part; in property <bool> sleep-on;
+    callback sleep(int); // minutes, 0 = off, -1 = at the end of the song
+    in property <bool> eq-on; in property <[float]> gains; in property <float> preamp; in property <float> balance; in property <image> curve;
+    in property <[string]> presets; in property <string> eq-preset; in property <bool> eq-own;
+    callback eq-enable(bool); callback set-gain(int, float); callback set-preamp(float); callback set-balance(float); callback macro(string, float); callback eq-use(string); callback eq-save(); callback eq-delete(); callback eq-reset();
+}
+export global Stats {
+    in-out property <int> period: 3;
+    in property <string> total; in property <string> plays; in property <string> songs-count; in property <string> artists-count; in property <string> average; in property <string> note;
+    in property <[RankItem]> songs; in property <[RankItem]> artists; in property <[RankItem]> favorites;
+    callback period-changed(int); callback play(int); callback play-all(); callback open-recap();
+}
+export global Jobs { in property <[JobItem]> items; callback retry(int); callback cancel(int); callback clear(); callback open-folder(); }
+export global Options {
+    in-out property <int> section; in property <[string]> sections; in property <[SettingItem]> items; in property <string> version;
+    callback opened(int); callback toggled(string, bool); callback chosen(string, int); callback pressed(string); callback typed(string, string); callback swatch(string, int); callback dropdown(string, length, length);
+}
+export global Picker { // choosing a colour
+    in-out property <bool> open; in-out property <string> title; in-out property <float> hue; in-out property <float> saturation; in-out property <float> light; in-out property <string> code;
+    callback moved(); callback code-typed(string); callback done(bool);
+}
+export struct FoundItem { title: string, detail: string, note: string, picture: image }
+export global Stage { // the "In riproduzione" page and the video behind everything
+    in property <int> mode; // 0 lyrics, 1 video, 2 both
+    in property <image> frame; in property <bool> has-video; in property <bool> loading; in property <string> note; in property <bool> can-search;
+    in property <image> cover; in property <image> soft-cover; in property <bool> backdrop; in property <bool> hidden; in property <bool> fullscreen; in property <bool> controls;
+    in property <int> backdrop-mode; // 0 off, 1 behind the interface, 2 also alone when the mouse rests
+    in property <[string]> lines; in property <int> line: -1; in property <bool> timed; in property <string> lyrics-note; in property <bool> lyrics-search;
+    in property <bool> bars;
+    callback set-mode(int); callback set-backdrop(int); callback seek-line(int); callback toggle-fullscreen(); callback video-menu(length, length); callback lyrics-menu(length, length); callback find-video(); callback find-lyrics(); callback area(length, length); callback moved();
+}
+export global Finder { // looking for lyrics or for a video by hand
+    in-out property <string> kind; in-out property <string> query; in property <[FoundItem]> items; in-out property <int> chosen: -1; in property <string> preview; in property <string> note; in property <bool> busy; in-out property <string> text;
+    callback search(); callback choose(int); callback use(); callback close(); callback write();
+}

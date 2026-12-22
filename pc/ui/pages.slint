@@ -1,0 +1,120 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Huge, Cover, Pill, Segmented, Toggle, Field, Bar, Empty } from "widgets.slint";
+import { Jobs, Stats, Sound, Options, Home, SettingItem, Nav } from "state.slint";
+import { RankRow, Chart } from "home.slint";
+import { ListView } from "std-widgets.slint";
+
+export component Head inherits Card {
+    in property <string> over; in property <string> title; in property <string> detail;
+    height: 104px; vertical-stretch: 0;
+    Rectangle { width: 100%; height: 100%; border-radius: Theme.radius; background: @linear-gradient(100deg, Theme.accent.with-alpha(0.18) 0%, transparent 60%); }
+    HorizontalLayout { padding: 22px; spacing: 10px;
+        VerticalLayout { alignment: center; spacing: 1px; horizontal-stretch: 1; Caps { text: root.over; } Huge { text: root.title; font-size: 26px; } if root.detail != "" : Small { text: root.detail; } }
+        @children
+    }
+}
+
+export component DownloadsPage inherits VerticalLayout {
+    spacing: Theme.gap;
+    Head { over: @tr("LA TUA MUSICA"); title: @tr("Download");
+        VerticalLayout { alignment: center; Pill { icon: @image-url("icons/folder.svg"); text: @tr("Apri la cartella"); clicked => { Jobs.open-folder(); } } }
+        VerticalLayout { alignment: center; Pill { text: @tr("Togli i completati"); clicked => { Jobs.clear(); } } } }
+    Card { vertical-stretch: 1;
+        if Jobs.items.length == 0 : Empty { icon: @image-url("icons/download.svg"); title: @tr("Nessun download"); text: @tr("Le canzoni che scarichi compariranno qui"); }
+        if Jobs.items.length > 0 : VerticalLayout { padding: 12px; ListView { mouse-drag-pan-enabled: false; for job in Jobs.items : Rectangle { height: 64px;
+            HorizontalLayout { padding: 8px; padding-left: 12px; spacing: 14px;
+                VerticalLayout { alignment: center; Rectangle { width: 38px; height: 38px; border-radius: 19px; background: job.failed ? Theme.danger.with-alpha(0.16) : job.done ? Theme.good.with-alpha(0.16) : Theme.accent-soft; Icon { size: 18px; source: job.failed ? @image-url("icons/close.svg") : job.done ? @image-url("icons/check.svg") : @image-url("icons/download.svg"); tint: job.failed ? Theme.danger : job.done ? Theme.good : Theme.accent-bright; } } }
+                VerticalLayout { alignment: center; spacing: 5px; horizontal-stretch: 1; Label { text: job.title; font-weight: 600; } Small { text: job.stage; color: job.failed ? Theme.danger : Theme.sub; }
+                    if job.active : Rectangle { height: 4px; border-radius: 2px; background: #FFFFFF14; Rectangle { x: 0; width: parent.width * job.progress; border-radius: 2px; background: Theme.accent; animate width { duration: Theme.slow; } } } }
+                if job.failed : VerticalLayout { alignment: center; Pill { height: 32px; text: @tr("Riprova"); clicked => { Jobs.retry(job.id); } } }
+                if job.active : VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/close.svg"); tip: @tr("Annulla"); clicked => { Jobs.cancel(job.id); } } } } } } } }
+}
+
+component Number inherits Card { in property <string> title; in property <string> value; horizontal-stretch: 1; preferred-width: 100px;
+    VerticalLayout { padding: 18px; alignment: center; spacing: 4px; Caps { text: root.title; } Text { text: root.value; font-size: 25px; font-weight: 730; color: Theme.text; overflow: elide; } } }
+
+component Ranking inherits Card { in property <string> title; in property <string> note; in property <bool> round;
+    callback clicked(int); horizontal-stretch: 1; preferred-width: 200px;
+    in property <[RankItem]> items;
+    VerticalLayout { padding: 18px; padding-right: 10px; spacing: 6px; HorizontalLayout { height: 26px; padding-left: 6px; Caps { text: root.title; } }
+        if root.items.length == 0 : Small { text: root.note; height: 60px; horizontal-alignment: center; wrap: word-wrap; }
+        ListView { mouse-drag-pan-enabled: false; vertical-stretch: 1; for item[index] in root.items : RankRow { item: item; number: index + 1; round: root.round; clicked => { root.clicked(index); } } } } }
+import { RankItem } from "state.slint";
+
+export component StatsPage inherits VerticalLayout {
+    spacing: Theme.gap;
+    Head { over: @tr("QUANTO ASCOLTI"); title: @tr("Statistiche"); detail: Stats.note;
+        VerticalLayout { alignment: center; Segmented { options: [@tr("Settimana"), @tr("Mese"), @tr("Anno"), @tr("Sempre")]; current <=> Stats.period; chosen(period) => { Stats.period-changed(period); } } }
+        VerticalLayout { alignment: center; Pill { icon: @image-url("icons/spark.svg"); text: @tr("Il tuo anno"); clicked => { Stats.open-recap(); } } } }
+    HorizontalLayout { height: 96px; spacing: Theme.gap; Number { title: @tr("ASCOLTO"); value: Stats.total; } Number { title: @tr("AL GIORNO"); value: Stats.average; } Number { title: @tr("RIPRODUZIONI"); value: Stats.plays; } Number { title: @tr("CANZONI"); value: Stats.songs-count; } Number { title: @tr("ARTISTI"); value: Stats.artists-count; } }
+    HorizontalLayout { vertical-stretch: 1; spacing: Theme.gap;
+        Ranking { title: @tr("CANZONI PIÙ ASCOLTATE"); items: Stats.songs; note: @tr("Ancora niente in questo periodo"); clicked(index) => { Stats.play(index); } }
+        Ranking { title: @tr("ARTISTI PIÙ ASCOLTATI"); items: Stats.artists; round: true; note: @tr("Ancora niente in questo periodo"); clicked(index) => { Home.open-artist(Stats.artists[index].title); } }
+        if root.width > 900px : Ranking { title: @tr("LE TUE PREFERITE"); items: Stats.favorites; note: @tr("Premi il cuore accanto alle canzoni che ami"); clicked(index) => { Home.play-song(Stats.favorites[index].id); } } }
+}
+
+component Band inherits VerticalLayout {
+    in property <string> name; in property <float> value; in property <bool> on; callback moved(float);
+    horizontal-stretch: 1; preferred-width: 30px; spacing: 8px;
+    property <float> part: (root.value + 12) / 24;
+    Small { text: (root.value > 0.04 ? "+" : "") + round(root.value * 10) / 10; horizontal-alignment: center; color: abs(root.value) > 0.04 ? Theme.accent-bright : Theme.muted; font-weight: 650; height: 16px; }
+    line := Rectangle { vertical-stretch: 1; min-height: 120px; opacity: root.on ? 1 : 0.45;
+        Rectangle { width: 6px; border-radius: 3px; background: #FFFFFF18; }
+        Rectangle { width: 6px; border-radius: 3px; background: Theme.accent; y: min(parent.height * (1 - root.part), parent.height / 2); height: abs(parent.height * (root.part - 0.5)); }
+        Rectangle { width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; y: (parent.height * (1 - root.part) - 10px).clamp(0px, parent.height - 20px); drop-shadow-blur: 14px; drop-shadow-color: Theme.accent; }
+        touch := TouchArea { mouse-cursor: pointer; function pick() { root.moved(((1 - (self.mouse-y / line.height)).clamp(0, 1) * 24 - 12)); }
+            changed pressed => { if (self.pressed) { self.pick(); } } moved => { if (self.pressed) { self.pick(); } } double-clicked => { root.moved(0); }
+            scroll-event(event) => { root.moved((root.value + (event.delta-y > 0px ? 0.5 : -0.5)).clamp(-12, 12)); return accept; } } }
+    Caps { text: root.name; horizontal-alignment: center; height: 14px; }
+}
+component Macro inherits VerticalLayout { in property <string> text; in property <string> key; property <float> last; property <float> value: 0; horizontal-stretch: 1; spacing: 2px;
+    HorizontalLayout { height: 20px; Label { text: root.text; font-size: 13px; horizontal-stretch: 1; } Small { text: round(root.value * 10) / 10 + " dB"; } }
+    Bar { value: (root.value + 12) / 24; changed-to(part) => { root.value = part * 24 - 12; Sound.macro(root.key, root.value - root.last); root.last = root.value; } released => { root.value = 0; root.last = 0; } } }
+
+export component EqualizerPage inherits VerticalLayout {
+    spacing: Theme.gap;
+    Head { over: @tr("SUONO"); title: @tr("Equalizzatore");
+        VerticalLayout { alignment: center; Pill { text: @tr("Salva preset"); clicked => { Sound.eq-save(); } } }
+        if Sound.eq-own : VerticalLayout { alignment: center; Pill { danger: true; text: @tr("Elimina"); clicked => { Sound.eq-delete(); } } }
+        VerticalLayout { alignment: center; Pill { text: @tr("Azzera"); clicked => { Sound.eq-reset(); } } }
+        VerticalLayout { alignment: center; Toggle { checked: Sound.eq-on; toggled(on) => { Sound.eq-enable(on); } } } }
+    Card { height: 58px; Flickable { mouse-drag-pan-enabled: false; content-width: names.preferred-width; names := HorizontalLayout { padding: 11px; spacing: 8px; alignment: start; for name in Sound.presets : Pill { text: name; pad: 14px; active: name == Sound.eq-preset; clicked => { Sound.eq-use(name); } } } } }
+    Card { vertical-stretch: 1; min-height: 260px; VerticalLayout { padding: 20px; spacing: 14px;
+        Rectangle { height: 84px; border-radius: 14px; background: #00000030; clip: true; Rectangle { height: 1px; background: Theme.line; }
+            Image { source: Sound.curve; width: 100%; height: 100%; image-fit: fill; colorize: Sound.eq-on ? Theme.accent-bright : Theme.muted; } }
+        HorizontalLayout { spacing: 4px; vertical-stretch: 1;
+            Band { name: "PRE"; value: Sound.preamp; on: Sound.eq-on; moved(value) => { Sound.set-preamp(value); } } Rectangle { width: 1px; background: Theme.line; }
+            for gain[index] in Sound.gains : Band { name: ["32", "64", "125", "250", "500", "1K", "2K", "4K", "8K", "16K"][index]; value: gain; on: Sound.eq-on; moved(value) => { Sound.set-gain(index, value); } } } } }
+    Card { height: 84px; HorizontalLayout { padding: 18px; spacing: 24px;
+        Macro { text: @tr("Bassi"); key: "bass"; } Macro { text: @tr("Medi"); key: "mid"; } Macro { text: @tr("Alti"); key: "treble"; }
+        VerticalLayout { horizontal-stretch: 1; spacing: 2px; HorizontalLayout { height: 20px; Label { text: @tr("Bilanciamento"); font-size: 13px; horizontal-stretch: 1; } Small { text: abs(Sound.balance) < 1 ? @tr("Centro") : Sound.balance < 0 ? @tr("S {}%", round(-Sound.balance)) : @tr("D {}%", round(Sound.balance)); } }
+            Bar { value: (Sound.balance + 100) / 200; changed-to(part) => { Sound.set-balance(abs(part - 0.5) < 0.02 ? 0 : part * 200 - 100); } } } } }
+}
+
+component SettingRow inherits Rectangle {
+    in property <SettingItem> item;
+    if root.item.kind == "title" : HorizontalLayout { padding-top: 16px; padding-bottom: 4px; Caps { text: root.item.title; } }
+    if root.item.kind != "title" : HorizontalLayout { padding-top: 9px; padding-bottom: 9px; spacing: 18px;
+        VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Label { text: root.item.title; font-weight: 550; } if root.item.detail != "" : Small { text: root.item.detail; wrap: word-wrap; } }
+        VerticalLayout { alignment: center;
+            if root.item.kind == "switch" : Toggle { checked: root.item.on; toggled(on) => { Options.toggled(root.item.id, on); } }
+            if root.item.kind == "choice" : Segmented { options: root.item.options; current: root.item.current; chosen(index) => { Options.chosen(root.item.id, index); } }
+            if root.item.kind == "dropdown" : drop := Rectangle { width: 190px; height: 38px; border-radius: 19px; background: over.has-hover ? Theme.pressed : Theme.field; border-width: 1px; border-color: Theme.line;
+                accessible-role: combobox; accessible-label: root.item.title; accessible-value: root.item.text;
+                HorizontalLayout { padding-left: 16px; padding-right: 12px; Label { text: root.item.text; font-weight: 600; font-size: 13px; horizontal-stretch: 1; } VerticalLayout { alignment: center; Icon { source: @image-url("icons/down.svg"); size: 17px; tint: Theme.sub; } } }
+                over := TouchArea { mouse-cursor: pointer; clicked => { Options.dropdown(root.item.id, drop.absolute-position.x, drop.absolute-position.y + 44px); } } }
+            if root.item.kind == "button" : Pill { text: root.item.text; clicked => { Options.pressed(root.item.id); } }
+            if root.item.kind == "text" : field := Field { width: 270px; text: root.item.text; edited(text) => { Options.typed(root.item.id, text); } }
+            if root.item.kind == "color" : Rectangle { width: 116px; height: 36px; border-radius: 18px; background: root.item.color; border-width: 1px; border-color: #FFFFFF40; Text { text: root.item.text; font-size: 12px; font-weight: 650; color: root.item.color.to-hsv().value > 0.7 && root.item.color.to-hsv().saturation < 0.65 ? #000000 : #FFFFFF; } TouchArea { mouse-cursor: pointer; clicked => { Options.pressed(root.item.id); } } }
+            if root.item.kind == "swatches" : HorizontalLayout { spacing: 9px; for color[index] in root.item.colors : Rectangle { width: 32px; height: 32px; border-radius: 16px; background: color; border-width: index == root.item.current ? 3px : 1px; border-color: index == root.item.current ? #FFFFFF : #FFFFFF40; TouchArea { mouse-cursor: pointer; clicked => { Options.swatch(root.item.id, index); } } } } } }
+    VerticalLayout { Rectangle { min-height: root.item.kind == "title" ? 40px : 56px; } }
+}
+
+export component SettingsPage inherits VerticalLayout {
+    spacing: Theme.gap;
+    Head { over: "SONUS " + Options.version; title: @tr("Impostazioni"); }
+    Card { vertical-stretch: 1; HorizontalLayout { padding: 14px; spacing: 14px;
+        VerticalLayout { width: 190px; spacing: 3px; alignment: start; for name[index] in Options.sections : Rectangle { height: 38px; border-radius: 13px; background: index == Options.section ? Theme.accent-soft : touch.has-hover ? Theme.hover : transparent;
+            HorizontalLayout { padding-left: 14px; Label { text: name; color: index == Options.section ? Theme.accent-bright : Theme.sub; font-weight: 600; } } touch := TouchArea { mouse-cursor: pointer; clicked => { Options.section = index; Options.opened(index); } } } }
+        Rectangle { width: 1px; background: Theme.line; }
+        list := Flickable { mouse-drag-pan-enabled: false; content-height: max(rows.preferred-height, list.height); rows := VerticalLayout { padding-left: 10px; padding-right: 14px; alignment: start; for item in Options.items : SettingRow { item: item; } } } } }
+}

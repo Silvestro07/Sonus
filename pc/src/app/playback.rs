@@ -26,7 +26,7 @@ pub struct State {
     /// The song is chosen but not opened yet (after starting the app, or after a long pause)
     pub waiting: Cell<bool>, pub loop_range: Cell<(Option<f64>, Option<f64>)>, pub loop_on: Cell<bool>, pub stop_after: Cell<bool>,
     listen: Cell<Option<(i64, i64)>>, heard: Cell<i64>, heard_at: Cell<Option<Instant>>,
-    failures: Cell<u32>, retried: Cell<bool>, shown: Cell<Option<Instant>>, paused_at: Cell<Option<Instant>>, preloaded: Cell<bool>, saved: Cell<Option<Instant>>, second: Cell<i64>,
+    failures: Cell<u32>, retried: Cell<bool>, shown: Cell<Option<Instant>>, paused_at: Cell<Option<Instant>>, preloaded: Cell<bool>, saved: Cell<Option<Instant>>, slow: Cell<Option<Instant>>, second: Cell<i64>,
     picture: RefCell<Option<String>>,
 }
 
@@ -192,6 +192,7 @@ impl App {
         let state = &self.playback;
         let now = Instant::now();
         if state.saved.get().is_none_or(|saved| now - saved > Duration::from_secs(30)) { if state.saved.replace(Some(now)).is_some() { self.save_session(); } }
+        if state.slow.get().is_none_or(|slow| now - slow > Duration::from_millis(250)) { state.slow.set(Some(now)); self.sleep_tick(); self.panel_tick(); self.stage_tick(); }
         if state.waiting.get() { return; }
         if !state.playing.get() {
             // Give the sound card and the memory back after three minutes of silence
@@ -212,13 +213,15 @@ impl App {
             state.preloaded.set(true);
             let next = { let queue = self.queue.borrow(); let mut next = queue.upcoming(2); if next.is_empty() && queue.repeat == Repeat::All { next.extend(queue.items.first().map(|item| item.song.clone())); } next };
             let loader = self.loader.clone();
+            self.prepare_video(next.first().cloned());
             std::thread::spawn(move || loader.preload(&next));
         }
         if status.ended { return self.ended(); }
         let crossfade = self.settings.borrow().float("crossfadeMs") / 1000.0;
         let effects_rate = self.effects().rate.max(0.5);
         if crossfade > 0.1 && status.duration > crossfade * 3.0 && !status.loading && left / effects_rate <= crossfade && !state.loop_on.get() && !state.stop_after.get() && self.may_crossfade() { return self.advance(true, crossfade); }
-        self.player_picture_moves();
+        self.lyrics_tick();
+        self.bars_tick();
         self.show_position(false);
     }
     fn may_crossfade(&self) -> bool { let queue = self.queue.borrow(); queue.repeat != Repeat::One && (queue.repeat == Repeat::All || !queue.upcoming(1).is_empty()) }
@@ -228,7 +231,6 @@ impl App {
             self.engine.borrow_mut().pause();
             self.playback.playing.set(false);
             self.toast_tr("Riproduzione fermata a fine canzone");
-            self.sleep_changed();
             return self.seek(0.0);
         }
         if self.queue.borrow().repeat == Repeat::One { self.save_listened(true); self.engine.borrow_mut().seek(0.0); return; }
@@ -300,11 +302,11 @@ impl App {
         player.set_picture(self.pictures.get(song.cover.as_deref(), 360));
         if self.playback.duration.get() <= 0.0 { self.playback.duration.set(song.duration); }
         self.rows.set_current((song.id > 0).then_some(song.id));
+        self.stage_song();
+        self.refresh_panel();
         self.show_position(true);
     }
     pub(super) fn player_picture_ready(&self, path: &str) { if self.playback.picture.borrow().as_deref() == Some(path) { self.ui.global::<Player>().set_picture(self.pictures.get(Some(path), 360)); } }
-    fn player_picture_moves(&self) {}
-    fn sleep_changed(&self) { self.ui.global::<Player>().set_sleep_on(self.playback.stop_after.get()); }
     pub fn queue_changed(self: &Rc<Self>) {
         let queue = self.queue.borrow();
         self.queue_rows.set(queue.items.iter().map(|item| Row { key: item.key as i64, song: item.song.clone() }).collect());

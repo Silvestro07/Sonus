@@ -17,7 +17,7 @@ export component RankRow inherits Rectangle {
 }
 
 export component Chart inherits Rectangle {
-    HorizontalLayout { spacing: 12px;
+    HorizontalLayout { spacing: Home.days.length > 12 ? 4px : 12px;
         for day in Home.days : VerticalLayout { spacing: 7px;
             Rectangle { vertical-stretch: 1; border-radius: 9px; background: #FFFFFF08;
                 area := TouchArea { }

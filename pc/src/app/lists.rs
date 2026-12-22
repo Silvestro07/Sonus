@@ -15,7 +15,7 @@ pub struct State {
 }
 
 fn matches(song: &Song, words: &[String]) -> bool { let text = format!("{} {} {}", song.title, song.artist, song.album).to_lowercase(); words.iter().all(|word| text.contains(word)) }
-fn show_in_folder(path: &str) { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.replace('/', "\\"))).spawn(); }
+pub fn show_in_folder(path: &str) { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.replace('/', "\\"))).spawn(); }
 /// Only web addresses: never lets a stored text start a program.
 pub fn open_link(url: &str) { if url.starts_with("https://") || url.starts_with("http://") { let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn(); } }
 
@@ -125,7 +125,7 @@ impl App {
         for row in self.list.all.borrow_mut().iter_mut().filter(|row| row.song.id == song.id) { row.song = song.clone(); }
         if self.current().is_some_and(|current| current.id == song.id) { self.song_shown(); }
     }
-    fn reload_song(self: &Rc<Self>, id: i64) { let song = self.db.borrow().song(id); if let Some(song) = self.checked(song).flatten() { self.song_changed(&song); } }
+    pub fn reload_song(self: &Rc<Self>, id: i64) { let song = self.db.borrow().song(id); if let Some(song) = self.checked(song).flatten() { self.song_changed(&song); } }
 
     // ---------- song menu ----------
     pub fn song_menu(self: &Rc<Self>, rows: Vec<Row>, playlist: Option<i64>, x: f32, y: f32) {
@@ -373,6 +373,7 @@ impl App {
     }
     pub fn download_changed(self: &Rc<Self>, finished: Option<Finished>) {
         self.ui.global::<Nav>().set_downloads(self.downloads.active() as i32);
+        if self.page() == "downloads" { self.refresh_jobs(); }
         match finished {
             None => {}
             Some(Finished::Video { song, path, url }) => { let done = self.db.borrow().set_video(song, Some(&path.to_string_lossy()), Some(&url)); self.checked(done); self.reload_song(song); }

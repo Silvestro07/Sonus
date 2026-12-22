@@ -1,10 +1,14 @@
 import { Theme, Icon, IconButton } from "widgets.slint";
-import { Nav, Player, Songs, Queue, Home, Popup } from "state.slint";
+import { Nav, Player, Songs, Queue, Home, Popup, Panel, Sound, Stats, Jobs, Options, Picker, Stage, Finder } from "state.slint";
 import { Sidebar, PlayerBar, MenuLayer } from "shell.slint";
 import { HomePage } from "home.slint";
 import { SongsPage } from "songs.slint";
+import { SidePanel } from "panel.slint";
+import { SheetLayer } from "sheets.slint";
+import { DownloadsPage, StatsPage, EqualizerPage, SettingsPage } from "pages.slint";
+import { NowPlayingPage, FullscreenView, FinderLayer } from "nowplaying.slint";
 import { Dialog, DialogLayer } from "dialogs.slint";
-export { Theme, Dialog, Nav, Player, Songs, Queue, Home, Popup }
+export { Theme, Dialog, Nav, Player, Songs, Queue, Home, Popup, Panel, Sound, Stats, Jobs, Options, Picker, Stage, Finder }
 
 export component MainWindow inherits Window {
     title: Player.has-song ? Player.title + " · " + Player.artist : "Sonus";
@@ -16,22 +20,34 @@ export component MainWindow inherits Window {
     callback key(string, bool, bool, bool) -> bool;
     forward-focus: keys;
     public function take-focus() { keys.focus(); }
+    property <color> light-a: Theme.light-a; animate light-a { duration: 900ms; }
+    property <color> light-b: Theme.light-b; animate light-b { duration: 900ms; }
     // the coloured light behind the glass
-    Rectangle { x: -parent.width * 0.18; y: -parent.height * 0.42; width: parent.width * 0.85; height: self.width; background: @radial-gradient(circle, Theme.accent.with-alpha(0.34) 0%, Theme.accent.with-alpha(0.10) 45%, transparent 70%); }
-    Rectangle { x: parent.width * 0.5; y: parent.height * 0.32; width: parent.width * 0.75; height: self.width; background: @radial-gradient(circle, Theme.glow.with-alpha(0.24) 0%, Theme.glow.with-alpha(0.07) 45%, transparent 70%); }
+    Rectangle { x: -parent.width * 0.18; y: -parent.height * 0.42; width: parent.width * 0.85; height: self.width; background: @radial-gradient(circle, root.light-a.with-alpha(0.34) 0%, root.light-a.with-alpha(0.10) 45%, transparent 70%); }
+    Rectangle { x: parent.width * 0.5; y: parent.height * 0.32; width: parent.width * 0.75; height: self.width; background: @radial-gradient(circle, root.light-b.with-alpha(0.24) 0%, root.light-b.with-alpha(0.07) 45%, transparent 70%); }
+    if Stage.backdrop && !(Nav.page == "nowplaying" && Stage.mode > 0 && !Stage.hidden) : Rectangle { background: #000000; Image { source: Stage.has-video ? Stage.frame : Stage.soft-cover; width: 100%; height: 100%; image-fit: cover; } Rectangle { background: Stage.has-video ? #000000B0 : #000000A0; visible: !Stage.hidden; } if Stage.hidden : TouchArea { mouse-cursor: none; moved => { Stage.moved(); } changed mouse-x => { Stage.moved(); } clicked => { Stage.moved(); } } }
     keys := FocusScope {
         key-pressed(event) => { return root.key(event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt) ? accept : reject; }
-        VerticalLayout { x: 0; y: 0; width: root.width; height: root.height; padding: 14px; spacing: Theme.gap;
+        VerticalLayout { visible: !Stage.hidden && !Stage.fullscreen; x: 0; y: 0; width: root.width; height: root.height; padding: 14px; spacing: Theme.gap;
             HorizontalLayout { spacing: Theme.gap; vertical-stretch: 1;
                 Sidebar { }
                 Rectangle { horizontal-stretch: 1;
                     if Nav.page == "home" : HomePage { width: 100%; height: 100%; }
                     if Nav.page == "library" || Nav.page == "favorites" || Nav.page == "recent" || Nav.page == "playlist" || Nav.page == "artist" : SongsPage { width: 100%; height: 100%; }
+                    if Nav.page == "nowplaying" : NowPlayingPage { width: 100%; height: 100%; }
+                    if Nav.page == "downloads" : DownloadsPage { width: 100%; height: 100%; }
+                    if Nav.page == "stats" : StatsPage { width: 100%; height: 100%; }
+                    if Nav.page == "equalizer" : EqualizerPage { width: 100%; height: 100%; }
+                    if Nav.page == "settings" : SettingsPage { width: 100%; height: 100%; }
                 }
+                if Player.panel-open : SidePanel { }
             }
             PlayerBar { }
         }
     }
+    if Stage.fullscreen : FullscreenView { }
+    SheetLayer { }
+    FinderLayer { }
     DialogLayer { }
     MenuLayer { }
 }

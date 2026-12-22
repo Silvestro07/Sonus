@@ -1,0 +1,96 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Huge, Cover, Pill, Segmented, Field, Bar, Empty, Spinner } from "widgets.slint";
+import { Stage, Player, Finder, Nav } from "state.slint";
+import { Frame } from "dialogs.slint";
+import { ListView, TextEdit } from "std-widgets.slint";
+
+component Line inherits Rectangle {
+    in property <string> words; in property <bool> active; in property <bool> past; in property <bool> timed; in property <length> size;
+    callback clicked(); callback here(length);
+    border-radius: 14px; background: root.timed && touch.has-hover ? #FFFFFF0E : transparent;
+    VerticalLayout { padding: 7px; padding-left: 16px; padding-right: 16px;
+        Text { text: root.words == "" ? "♪" : root.words; wrap: word-wrap; font-size: root.size; font-weight: 750; color: root.active || !root.timed ? #FFFFFF : root.past ? #FFFFFF6C : #FFFFFF94; animate color { duration: Theme.slow; } } }
+    changed active => { if (self.active) { self.here(self.y + self.height / 2); } }
+    touch := TouchArea { enabled: root.timed; mouse-cursor: root.timed ? pointer : default; clicked => { root.clicked(); } }
+}
+export component LyricsView inherits Rectangle {
+    in property <length> size: 25px; property <length> goal; property <bool> resting: false;
+    clip: true;
+    if Stage.lines.length == 0 : VerticalLayout { alignment: center; spacing: 14px;
+        Text { text: Stage.lyrics-note; color: #FFFFFFB0; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+        if Stage.lyrics-search : HorizontalLayout { alignment: center; Pill { primary: true; icon: @image-url("icons/search.svg"); text: @tr("Cerca il testo"); clicked => { Stage.find-lyrics(); } } } }
+    if Stage.lines.length > 0 : list := Flickable { mouse-drag-pan-enabled: false; content-height: words.preferred-height; width: 100%; height: 100%;
+        content-y: Stage.timed ? -max(0px, min(words.preferred-height - root.height, root.goal - root.height * 0.4)) : 0px;
+        animate content-y { duration: root.resting ? 0ms : Theme.motion ? 480ms : 0ms; easing: ease-out; }
+        flicked => { root.resting = true; rest.running = false; rest.running = true; }
+        words := VerticalLayout { padding-top: 26px; padding-bottom: Stage.timed ? root.height * 0.5 : 30px; spacing: 4px; alignment: start;
+            for line[index] in Stage.lines : Line { words: line; timed: Stage.timed; active: Stage.timed && index == Stage.line; past: index < Stage.line; size: root.size; clicked => { root.resting = false; Stage.seek-line(index); }
+                here(y) => { root.goal = y; if (!root.resting) { list.content-y = -max(0px, min(words.preferred-height - root.height, y - root.height * 0.4)); } } } } }
+    rest := Timer { interval: 3500ms; running: false; triggered => { root.resting = false; self.running = false; } }
+    // the lines melt into the edges
+}
+component Bars inherits HorizontalLayout { spacing: 4px; for level in Player.bands : Rectangle { Rectangle { y: parent.height - self.height; height: max(3px, parent.height * level); border-radius: 2px; background: @linear-gradient(0deg, Theme.accent.with-alpha(0.35) 0%, Theme.accent-bright 100%); } } }
+
+component VideoArea inherits Rectangle { background: #000000; border-radius: Theme.radius; clip: true;
+    changed width => { Stage.area(self.width, self.height); } changed height => { Stage.area(self.width, self.height); } init => { Stage.area(self.width, self.height); }
+    if Stage.has-video : Image { source: Stage.frame; width: 100%; height: 100%; image-fit: contain; }
+    if !Stage.has-video : Image { source: Stage.soft-cover; width: 100%; height: 100%; image-fit: cover; opacity: 0.55; }
+    if !Stage.has-video : VerticalLayout { alignment: center; spacing: 18px;
+        HorizontalLayout { alignment: center; Cover { width: min(root.width, root.height) * 0.5; height: self.width; radius: 24px; picture: Stage.cover; } }
+        HorizontalLayout { alignment: center; spacing: 12px; if Stage.loading : VerticalLayout { alignment: center; Spinner { } } Text { text: Stage.note; color: #FFFFFFC0; font-size: 13.5px; vertical-alignment: center; } }
+        if Stage.can-search && !Stage.loading : HorizontalLayout { alignment: center; Pill { icon: @image-url("icons/search.svg"); text: @tr("Cerca un video"); clicked => { Stage.find-video(); } } } }
+    TouchArea { double-clicked => { Stage.toggle-fullscreen(); } }
+}
+
+export component NowPlayingPage inherits VerticalLayout {
+    spacing: Theme.gap;
+    HorizontalLayout { height: 40px; spacing: 8px; padding-left: 4px; IconButton { icon: @image-url("icons/left.svg"); tip: @tr("Indietro"); clicked => { Nav.back(); } }
+        Segmented { height: 36px; options: [@tr("Testo"), @tr("Video"), @tr("Video + Testo")]; current: Stage.mode; chosen(mode) => { Stage.set-mode(mode); } } Rectangle { }
+        a := IconButton { icon: @image-url("icons/layers.svg"); active: Stage.backdrop-mode > 0; tip: Stage.backdrop-mode == 0 ? @tr("Video di sfondo: spento") : Stage.backdrop-mode == 1 ? @tr("Video di sfondo") : @tr("Video di sfondo, da solo a mouse fermo"); clicked => { Stage.set-backdrop(mod(Stage.backdrop-mode + 1, 3)); } }
+        b := IconButton { icon: @image-url("icons/video.svg"); tip: @tr("Opzioni del video"); clicked => { Stage.video-menu(self.absolute-position.x, self.absolute-position.y + 40px); } }
+        c := IconButton { icon: @image-url("icons/lyrics.svg"); tip: @tr("Opzioni del testo"); clicked => { Stage.lyrics-menu(self.absolute-position.x, self.absolute-position.y + 40px); } }
+        IconButton { icon: @image-url("icons/full.svg"); tip: @tr("Schermo intero (F11)"); clicked => { Stage.toggle-fullscreen(); } } }
+    HorizontalLayout { spacing: Theme.gap; vertical-stretch: 1;
+        if Stage.mode == 0 : Card { width: min(400px, root.width * 0.38); VerticalLayout { padding: 26px; spacing: 6px; alignment: center;
+            HorizontalLayout { alignment: center; padding-bottom: 16px; Cover { width: min(340px, root.width * 0.38 - 60px, root.height - 260px); height: self.width; radius: 28px; picture: Stage.cover; } }
+            Huge { text: Player.title; font-size: 25px; horizontal-alignment: center; } Small { text: Player.artist; font-size: 15px; horizontal-alignment: center; }
+            if Stage.bars : Rectangle { height: 18px; } if Stage.bars : Bars { height: 52px; } } }
+        if Stage.mode > 0 : VerticalLayout { horizontal-stretch: 3; preferred-width: 400px; spacing: Theme.gap; VideoArea { vertical-stretch: 1; } if Stage.bars : Card { height: 64px; Bars { x: 18px; y: 10px; width: parent.width - 36px; height: parent.height - 20px; } } }
+        if Stage.mode != 1 : Card { horizontal-stretch: 2; preferred-width: 280px; Rectangle { width: 100%; height: 100%; border-radius: Theme.radius; background: @linear-gradient(170deg, Theme.tint.with-alpha(0.32) 0%, transparent 80%); }
+            LyricsView { x: 12px; y: 6px; width: parent.width - 24px; height: parent.height - 12px; size: Stage.mode == 0 ? 25px : 19px; } }
+    }
+}
+
+export component FullscreenView inherits Rectangle { background: #000000;
+    Image { source: Stage.has-video ? Stage.frame : Stage.soft-cover; width: 100%; height: 100%; image-fit: Stage.has-video ? contain : cover; opacity: Stage.has-video ? 1 : 0.6; }
+    if !Stage.has-video : Cover { width: root.height * 0.46; height: self.width; radius: 34px; picture: Stage.cover; }
+    if Stage.mode != 1 && Stage.timed && Stage.line >= 0 && Stage.line < Stage.lines.length : Text { text: Stage.lines[Stage.line]; y: root.height * 0.80 - (Stage.controls ? 60px : 0px); width: root.width * 0.8; horizontal-alignment: center; wrap: word-wrap; font-size: root.height * 0.045; font-weight: 750; color: #FFFFFF; stroke: #000000A0; stroke-width: 3px; stroke-style: outside; animate y { duration: Theme.slow; } }
+    touch := TouchArea { mouse-cursor: Stage.controls ? default : none; moved => { Stage.moved(); } changed mouse-x => { Stage.moved(); } clicked => { Stage.moved(); } double-clicked => { Stage.toggle-fullscreen(); } }
+    Rectangle { y: root.height - self.height - 26px; width: min(1000px, root.width - 80px); height: 74px; border-radius: 26px; background: #0A0A12D8; border-width: 1px; border-color: #FFFFFF22; opacity: Stage.controls ? 1 : 0; visible: self.opacity > 0; animate opacity { duration: Theme.slow; }
+        HorizontalLayout { padding: 14px; padding-left: 20px; padding-right: 20px; spacing: 10px;
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/prev.svg"); clicked => { Player.previous(); } } }
+            VerticalLayout { alignment: center; IconButton { size: 44px; filled: true; icon: Player.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); clicked => { Player.toggle(); } } }
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/next.svg"); clicked => { Player.next(); } } }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Label { text: Player.title + "  ·  " + Player.artist; font-size: 13px; height: 18px; } Bar { value: Player.position; released(value) => { Player.seek(value); } } }
+            Small { text: Player.time + " / " + Player.length; }
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/full.svg"); clicked => { Stage.toggle-fullscreen(); } } } } }
+}
+
+export component FinderLayer inherits Rectangle {
+    if Finder.kind != "" : Rectangle { background: #05050AB8; TouchArea { clicked => { Finder.close(); } scroll-event(event) => { return accept; } }
+        if Finder.kind == "write" : Frame { title: @tr("Scrivi il testo"); wide: 620px; close => { Finder.close(); }
+            Small { text: @tr("Incolla il testo normale, oppure con i tempi: [00:12.34] riga"); }
+            TextEdit { height: min(420px, root.height - 260px); text <=> Finder.text; font-size: 14px; wrap: word-wrap; }
+            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Finder.close(); } } Pill { primary: true; text: @tr("Salva"); clicked => { Finder.use(); } } } }
+        if Finder.kind != "write" : Frame { title: Finder.kind == "lyrics" ? @tr("Cerca il testo") : @tr("Scegli il video"); wide: min(900px, root.width - 60px); close => { Finder.close(); }
+            HorizontalLayout { spacing: 9px; Field { icon: @image-url("icons/search.svg"); placeholder: Finder.kind == "lyrics" ? @tr("Artista e titolo") : @tr("Cerca un video o incolla un link"); text <=> Finder.query; accepted => { Finder.search(); } init => { self.focus(); } } Pill { height: 40px; primary: true; text: @tr("Cerca"); clicked => { Finder.search(); } } }
+            HorizontalLayout { height: min(430px, root.height - 260px); spacing: 14px;
+                Rectangle { horizontal-stretch: 3; border-radius: 16px; background: #00000030;
+                    if Finder.items.length == 0 : HorizontalLayout { alignment: center; spacing: 10px; if Finder.busy : VerticalLayout { alignment: center; Spinner { } } Small { text: Finder.note; font-size: 13px; } }
+                    if Finder.items.length > 0 : ListView { width: 100%; height: 100%; mouse-drag-pan-enabled: false; for item[index] in Finder.items : Rectangle { height: 62px; Rectangle { x: 5px; y: 3px; width: parent.width - 10px; height: 56px; border-radius: 13px; background: index == Finder.chosen ? Theme.accent-soft : touch.has-hover ? Theme.hover : transparent;
+                        touch := TouchArea { mouse-cursor: pointer; clicked => { Finder.chosen = index; Finder.choose(index); } double-clicked => { Finder.use(); } }
+                        HorizontalLayout { padding-left: 9px; padding-right: 12px; spacing: 12px; if Finder.kind == "video" : VerticalLayout { alignment: center; Cover { width: 76px; height: 43px; radius: 9px; picture: item.picture; symbol: @image-url("icons/video.svg"); } }
+                            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 2px; Label { text: item.title; font-weight: 600; } Small { text: item.detail; } } Small { text: item.note; color: Theme.accent-bright; } } } } } }
+                if Finder.kind == "lyrics" : Rectangle { horizontal-stretch: 2; border-radius: 16px; background: #00000030; Flickable { x: 14px; y: 10px; width: parent.width - 28px; height: parent.height - 20px; content-height: words.preferred-height; words := Text { width: parent.width; text: Finder.preview == "" ? @tr("Anteprima del testo") : Finder.preview; color: Finder.preview == "" ? Theme.muted : Theme.text; wrap: word-wrap; font-size: 13px; } } } }
+            HorizontalLayout { spacing: 10px; if Finder.kind == "lyrics" : Pill { icon: @image-url("icons/edit.svg"); text: @tr("Scrivi o incolla"); clicked => { Finder.write(); } } if Finder.kind == "video" : Small { text: @tr("L'audio resta quello della canzone"); } Rectangle { } Pill { text: @tr("Annulla"); clicked => { Finder.close(); } } Pill { primary: true; enabled: Finder.chosen >= 0; text: Finder.kind == "lyrics" ? @tr("Usa questo testo") : @tr("Usa questo video"); clicked => { Finder.use(); } } }
+        } }
+}

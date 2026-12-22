@@ -1,0 +1,59 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Pill, Toggle, Bar, Ring, Field } from "widgets.slint";
+import { Sound, Player, Picker } from "state.slint";
+import { Frame } from "dialogs.slint";
+
+component Slide inherits VerticalLayout {
+    in property <string> text; in property <string> value; in property <float> part; in property <float> standard; callback moved(float);
+    spacing: 1px;
+    HorizontalLayout { height: 20px; Label { text: root.text; font-size: 13px; horizontal-stretch: 1; } Small { text: root.value; color: Theme.accent-bright; font-weight: 650; } }
+    Bar { value: root.part; changed-to(value) => { root.moved(value); }
+        TouchArea { width: 100%; height: 100%; z: -1; double-clicked => { root.moved(root.standard); } } }
+}
+component Sheet inherits Rectangle {
+    width: 356px; height: inside.preferred-height;
+    border-radius: 24px; background: Theme.surface; border-width: 1px; border-color: Theme.line; drop-shadow-blur: 50px; drop-shadow-color: #000000A8; drop-shadow-offset-y: 12px;
+    Rectangle { width: 100%; height: 100%; border-radius: 24px; background: @linear-gradient(160deg, Theme.accent.with-alpha(0.14) 0%, transparent 50%); }
+    TouchArea { scroll-event(event) => { return accept; } }
+    inside := VerticalLayout { padding: 20px; spacing: 14px; @children }
+}
+
+export component SheetLayer inherits Rectangle {
+    if Sound.sheet != "" : TouchArea { clicked => { Sound.sheet = ""; } }
+    if Sound.sheet == "effects" : Sheet { x: root.width - self.width - 22px; y: max(10px, root.height - self.height - 114px);
+        HorizontalLayout { height: 26px; Title { text: @tr("Velocità ed effetti"); horizontal-stretch: 1; } IconButton { size: 28px; icon: @image-url("icons/close.svg"); clicked => { Sound.sheet = ""; } } }
+        VerticalLayout { spacing: 7px;
+            HorizontalLayout { spacing: 7px; Pill { horizontal-stretch: 1; height: 32px; pad: 8px; text: @tr("Normale"); active: Sound.preset == 0; clicked => { Sound.use-preset(0); } } Pill { horizontal-stretch: 1; height: 32px; pad: 8px; text: "Slowed + Reverb"; active: Sound.preset == 1; clicked => { Sound.use-preset(1); } } }
+            HorizontalLayout { spacing: 7px; Pill { horizontal-stretch: 1; height: 32px; pad: 8px; text: "Sped up"; active: Sound.preset == 2; clicked => { Sound.use-preset(2); } } Pill { horizontal-stretch: 1; height: 32px; pad: 8px; text: "Nightcore"; active: Sound.preset == 3; clicked => { Sound.use-preset(3); } } } }
+        Slide { text: @tr("Velocità"); value: round(Sound.rate * 100) / 100 + "x"; part: (Sound.rate - 0.5) / 1.5; standard: 0.33334; moved(part) => { Sound.set("rate", 0.5 + part * 1.5); } }
+        HorizontalLayout { height: 26px; Label { text: @tr("Mantieni la voce naturale"); font-size: 13px; horizontal-stretch: 1; } Toggle { checked: Sound.keep-pitch; toggled(on) => { Sound.set("pitch", on ? 1 : 0); } } }
+        Slide { text: "Bass boost"; value: Sound.bass < 0.005 ? @tr("Spento") : "+" + round(Sound.bass * 120) / 10 + " dB"; part: Sound.bass; moved(part) => { Sound.set("bass", part); } }
+        Slide { text: "Reverb"; value: Sound.wet < 0.005 ? @tr("Spento") : round(Sound.wet * 100) + "%"; part: Sound.wet; moved(part) => { Sound.set("wet", part); } }
+        if Sound.wet >= 0.005 : Slide { text: @tr("Grandezza stanza"); value: round(Sound.size * 10) / 10 + " s"; part: (Sound.size - 0.3) / 5.7; standard: 0.2632; moved(part) => { Sound.set("size", 0.3 + part * 5.7); } }
+        Small { text: @tr("Valgono per tutte le canzoni. Doppio clic su una barra per azzerarla."); wrap: word-wrap; }
+        Pill { icon: @image-url("icons/plus.svg"); text: @tr("Salva come nuova canzone"); enabled: Player.has-song && Player.effects-on; clicked => { Sound.sheet = ""; Sound.export-song(); } }
+    }
+    if Sound.sheet == "sleep" : Sheet { x: root.width - self.width - 22px; y: max(10px, root.height - self.height - 114px);
+        HorizontalLayout { height: 26px; Title { text: @tr("Timer di spegnimento"); horizontal-stretch: 1; } IconButton { size: 28px; icon: @image-url("icons/close.svg"); clicked => { Sound.sheet = ""; } } }
+        HorizontalLayout { alignment: center; Ring { width: 158px; height: 158px; value: Sound.sleep-part;
+            VerticalLayout { alignment: center; Text { text: Sound.sleep-on ? Sound.sleep-left : "–"; font-size: 28px; font-weight: 740; color: Theme.text; horizontal-alignment: center; } Caps { text: Sound.sleep-on ? @tr("ALLA FINE") : @tr("SPENTO"); horizontal-alignment: center; } } } }
+        VerticalLayout { spacing: 7px;
+            HorizontalLayout { spacing: 7px; for minutes in [15, 30, 45] : Pill { horizontal-stretch: 1; height: 32px; pad: 6px; text: minutes + " min"; clicked => { Sound.sleep(minutes); } } }
+            HorizontalLayout { spacing: 7px; for minutes in [60, 90, 120] : Pill { horizontal-stretch: 1; height: 32px; pad: 6px; text: minutes / 60 + " h"; clicked => { Sound.sleep(minutes); } } } }
+        Pill { text: @tr("A fine canzone"); clicked => { Sound.sleep(-1); } }
+        if Sound.sleep-on : Pill { danger: true; text: @tr("Annulla il timer"); clicked => { Sound.sleep(0); } }
+        Small { text: @tr("Negli ultimi secondi il volume scende piano."); horizontal-alignment: center; }
+    }
+    if Picker.open : Rectangle { background: #05050AB8; TouchArea { clicked => { Picker.done(false); } }
+        Frame { title: Picker.title; wide: 380px; close => { Picker.done(false); }
+            square := Rectangle { height: 210px; border-radius: 16px; clip: true; background: hsv(Picker.hue, 1, 1);
+                Rectangle { background: @linear-gradient(90deg, #FFFFFF 0%, #FFFFFF00 100%); } Rectangle { background: @linear-gradient(0deg, #000000 0%, #00000000 100%); }
+                Rectangle { x: square.width * Picker.saturation - 9px; y: square.height * (1 - Picker.light) - 9px; width: 18px; height: 18px; border-radius: 9px; border-width: 3px; border-color: #FFFFFF; background: hsv(Picker.hue, Picker.saturation, Picker.light); }
+                area := TouchArea { function pick() { Picker.saturation = (self.mouse-x / square.width).clamp(0, 1); Picker.light = 1 - (self.mouse-y / square.height).clamp(0, 1); Picker.moved(); }
+                    changed pressed => { if (self.pressed) { self.pick(); } } moved => { if (self.pressed) { self.pick(); } } } }
+            strip := Rectangle { height: 22px; border-radius: 11px; background: @linear-gradient(90deg, #FF0000 0%, #FFFF00 16.6%, #00FF00 33.3%, #00FFFF 50%, #0000FF 66.6%, #FF00FF 83.3%, #FF0000 100%);
+                Rectangle { x: (strip.width * Picker.hue / 360 - 11px).clamp(0px, strip.width - 22px); width: 22px; height: 22px; border-radius: 11px; border-width: 3px; border-color: #FFFFFF; background: hsv(Picker.hue, 1, 1); }
+                bar := TouchArea { function pick() { Picker.hue = (self.mouse-x / strip.width).clamp(0, 0.9999) * 360; Picker.moved(); } changed pressed => { if (self.pressed) { self.pick(); } } moved => { if (self.pressed) { self.pick(); } } } }
+            HorizontalLayout { spacing: 10px; Rectangle { width: 40px; border-radius: 20px; background: hsv(Picker.hue, Picker.saturation, Picker.light); } Field { text <=> Picker.code; edited(text) => { Picker.code-typed(text); } } }
+            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Picker.done(false); } } Pill { primary: true; text: @tr("Usa questo colore"); clicked => { Picker.done(true); } } }
+        } }
+}

@@ -207,6 +207,15 @@ impl Database {
     /// Moves the listens of an invented library over the past months.
     #[doc(hidden)]
     pub fn spread_for_tests(&self) { self.connection.execute("UPDATE listens SET startedAt=startedAt - ((id*7919) % 97) * ((id*31) % 4) * 43200.0", []).unwrap(); }
+    /// (lyrics, looked for already, look for them automatically, cut information)
+    pub fn lyrics(&self, id: i64) -> Result<(crate::lyrics::Lyrics, bool, bool, serde_json::Value)> {
+        Ok(self.connection.query_row("SELECT COALESCE(lyrics,''), COALESCE(syncedLyrics,''), COALESCE(lyricsChecked,0), COALESCE(lyricsAuto,1), cutInfo FROM songs WHERE id=?", [id],
+            |row| Ok((crate::lyrics::Lyrics { plain: row.get(0)?, synced: row.get(1)? }, row.get::<_, i64>(2)? != 0, row.get::<_, i64>(3)? != 0, row.get::<_, Option<String>>(4)?.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())))?)
+    }
+    pub fn set_lyrics(&self, id: i64, lyrics: &crate::lyrics::Lyrics) -> Result<()> { self.connection.execute("UPDATE songs SET lyrics=?, syncedLyrics=?, lyricsChecked=1 WHERE id=?", params![lyrics.plain, lyrics.synced, id])?; Ok(()) }
+    pub fn set_lyrics_auto(&self, id: i64, on: bool) -> Result<()> { self.connection.execute("UPDATE songs SET lyricsAuto=?1, lyricsChecked=CASE WHEN ?1 AND COALESCE(lyrics,'')='' THEN 0 ELSE lyricsChecked END WHERE id=?2", params![on, id])?; Ok(()) }
+    pub fn video_auto(&self, id: i64) -> Result<bool> { Ok(self.connection.query_row("SELECT COALESCE(videoAuto,1) FROM songs WHERE id=?", [id], |row| row.get::<_, i64>(0))? != 0) }
+    pub fn set_video_auto(&self, id: i64, on: bool) -> Result<()> { self.connection.execute("UPDATE songs SET videoAuto=? WHERE id=?", params![on, id])?; Ok(()) }
     pub fn local_hour(&self) -> i64 { self.connection.query_row("SELECT CAST(strftime('%H','now','localtime') AS INTEGER)", [], |row| row.get(0)).unwrap_or(12) }
     pub fn set_duration(&self, id: i64, seconds: f64) -> Result<()> { self.connection.execute("UPDATE songs SET duration=? WHERE id=?", params![seconds, id])?; Ok(()) }
     pub fn unhide(&self, ids: &[i64]) -> Result<()> { for id in ids { self.connection.execute("UPDATE songs SET hidden=0 WHERE id=?", [id])?; } Ok(()) }

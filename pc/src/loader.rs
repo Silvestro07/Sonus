@@ -45,6 +45,33 @@ impl Loader {
         })
     }
 
+    /// The song as a complete file: its own, the cached one, or fetched now. Blocks, so never on the UI thread.
+    pub fn local_file(&self, song: &Song) -> Result<PathBuf> {
+        let Some(target) = song.stream_target() else { return Ok(song.path.as_str().into()) };
+        if let Some(path) = self.cache.file(target) { return Ok(path); }
+        let download = start(&self.cache, &self.youtube, target, None)?;
+        while !download.is_complete() {
+            anyhow::ensure!(!download.failed(), "Non riesco a scaricare questa canzone");
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
+        // The finished file gets its final name a moment after the last byte
+        for _ in 0..50 { if let Some(path) = self.cache.file(target) { return Ok(path); } std::thread::sleep(std::time::Duration::from_millis(40)); }
+        anyhow::bail!("Non riesco a scaricare questa canzone")
+    }
+
+    /// The picture of a YouTube video, ready to be opened. Blocks while the address is looked up, not for the download.
+    pub fn video(&self, target: &str, height: i64, limit: Option<u64>) -> Result<crate::video::Input> {
+        let name = format!("video{height}:{target}");
+        if let Some(path) = self.cache.file(&name) { return Ok(crate::video::Input::File(path)); }
+        let found = self.youtube.resolve(target, false, limit.is_some())?;
+        anyhow::ensure!(found.video(height).is_some(), "Questa canzone non ha un video");
+        let (youtube, target) = (self.youtube.clone(), target.to_owned());
+        Ok(crate::video::Input::Stream(self.cache.download(&name, limit, Box::new(move |again| {
+            let video = youtube.resolve(&target, again, false)?.video(height).cloned().ok_or_else(|| anyhow::anyhow!("Questa canzone non ha un video"))?;
+            Ok(crate::stream::Link { url: video.url, headers: video.headers.into_iter().collect(), extension: "mp4".into(), not_before: video.available_at, piece: 0 })
+        }))?))
+    }
+
     /// Gets the next songs ready (link found, waiting time passed, first half minute on disk).
     pub fn preload(&self, songs: &[Song]) {
         if !self.youtube.may_preload() { return; }

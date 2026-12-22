@@ -56,8 +56,48 @@ impl Drop for Video {
 
 /// A file or a download, as the kind of stream Windows wants.
 #[implement(IStream)]
-struct MediaStream { media: Mutex<Media>, length: u64 }
+struct MediaStream { media: Mutex<Media>, length: u64, hidden: Vec<u64> }
 enum Media { File(File), Stream(Reader) }
+impl Read for Media { fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> { match self { Self::File(file) => file.read(buffer), Self::Stream(reader) => reader.read(buffer) } } }
+impl Seek for Media { fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> { match self { Self::File(file) => file.seek(to), Self::Stream(reader) => reader.seek(to) } } }
+
+impl MediaStream {
+    fn new(mut media: Media, length: u64) -> Result<Self> {
+        let hidden = edit_lists(&mut media).unwrap_or_default();
+        media.seek(SeekFrom::Start(0))?;
+        Ok(Self { media: Mutex::new(media), length, hidden })
+    }
+}
+/// Windows refuses fragmented MP4s (all of YouTube's streams) that contain an edit list: "no more samples", no picture.
+/// Returns where the names of those boxes are, so that they can be read as "free", which every player skips.
+fn edit_lists(media: &mut Media) -> std::io::Result<Vec<u64>> {
+    fn boxes(data: &[u8], base: u64, found: &mut Vec<u64>, fragmented: &mut bool) {
+        let mut at = 0usize;
+        while at + 8 <= data.len() {
+            let size = u32::from_be_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as usize;
+            if size < 8 || at + size > data.len() { return; }
+            match &data[at + 4..at + 8] { b"trak" => boxes(&data[at + 8..at + size], base + at as u64 + 8, found, fragmented), b"edts" => found.push(base + at as u64 + 4), b"mvex" => *fragmented = true, _ => {} }
+            at += size;
+        }
+    }
+    let mut at = 0u64;
+    for _ in 0..8 {
+        let mut head = [0u8; 8];
+        media.seek(SeekFrom::Start(at))?;
+        media.read_exact(&mut head)?;
+        let size = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as u64;
+        if &head[4..] == b"moov" && (8..4 << 20).contains(&size) {
+            let mut data = vec![0; size as usize - 8];
+            media.read_exact(&mut data)?;
+            let (mut found, mut fragmented) = (Vec::new(), false);
+            boxes(&data, at + 8, &mut found, &mut fragmented);
+            return Ok(if fragmented { found } else { Vec::new() });
+        }
+        if size < 8 || &head[4..] == b"mdat" { break; }
+        at += size;
+    }
+    Ok(Vec::new())
+}
 
 impl ISequentialStream_Impl for MediaStream_Impl {
     fn Read(&self, buffer: *mut c_void, count: u32, done: *mut u32) -> HRESULT {
@@ -65,8 +105,9 @@ impl ISequentialStream_Impl for MediaStream_Impl {
         let buffer = unsafe { std::slice::from_raw_parts_mut(buffer.cast::<u8>(), count as usize) };
         let mut filled = 0;
         let mut media = lock(&self.media);
+        let start = if self.hidden.is_empty() { 0 } else { media.stream_position().unwrap_or(u64::MAX) };
         while filled < buffer.len() {
-            let result = match &mut *media { Media::File(file) => file.read(&mut buffer[filled..]), Media::Stream(reader) => reader.read(&mut buffer[filled..]) };
+            let result = media.read(&mut buffer[filled..]);
             match result {
                 Ok(0) => break,
                 Ok(bytes) => filled += bytes,
@@ -74,6 +115,7 @@ impl ISequentialStream_Impl for MediaStream_Impl {
                 Err(_) => return STG_E_READFAULT,
             }
         }
+        for place in self.hidden.iter().flat_map(|place| (0..4).map(move |index| (place + index, b"free"[index as usize]))) { if place.0 >= start && place.0 < start + filled as u64 { buffer[(place.0 - start) as usize] = place.1; } }
         if !done.is_null() { unsafe { *done = filled as u32 }; }
         if filled < buffer.len() { S_FALSE } else { S_OK }
     }
@@ -84,7 +126,7 @@ const STG_E_READFAULT: HRESULT = HRESULT(0x8003001Eu32 as i32);
 impl IStream_Impl for MediaStream_Impl {
     fn Seek(&self, distance: i64, origin: STREAM_SEEK, position: *mut u64) -> windows_core::Result<()> {
         let to = match origin { STREAM_SEEK_SET => SeekFrom::Start(distance as u64), STREAM_SEEK_CUR => SeekFrom::Current(distance), _ => SeekFrom::Start((self.length as i64 + distance).max(0) as u64) };
-        let at = match &mut *lock(&self.media) { Media::File(file) => file.seek(to), Media::Stream(reader) => reader.seek(to) }.map_err(|_| STG_E_READFAULT)?;
+        let at = lock(&self.media).seek(to).map_err(|_| STG_E_READFAULT)?;
         if !position.is_null() { unsafe { *position = at }; }
         Ok(())
     }
@@ -110,11 +152,11 @@ impl IMFMediaEngineNotify_Impl for Events_Impl {
 
 fn run(shared: &Shared, input: Input, stopped: &Receiver<()>, max_fps: u32, ready: &dyn Fn()) -> Result<()> {
     let stream = match input {
-        Input::File(path) => { let file = File::open(&path)?; MediaStream { length: file.metadata()?.len(), media: Mutex::new(Media::File(file)) } }
+        Input::File(path) => { let file = File::open(&path)?; let length = file.metadata()?.len(); MediaStream::new(Media::File(file), length)? }
         Input::Stream(download) => {
             let reader = download.reader()?;
             let length = symphonia::core::io::MediaSource::byte_len(&reader).context("video non raggiungibile")?;
-            MediaStream { length, media: Mutex::new(Media::Stream(reader)) }
+            MediaStream::new(Media::Stream(reader), length)?
         }
     };
     // SAFETY: plain COM calls on this thread; every object is dropped before CoUninitialize

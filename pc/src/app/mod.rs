@@ -1,5 +1,5 @@
 //! The running app: everything the interface shows and does goes through `App`, on the UI thread.
-pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod pictures; pub mod playback; pub mod rows; pub mod text;
+pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod text;
 
 use crate::{Dialog, MainWindow, Nav, Player, Popup};
 use pictures::Pictures;
@@ -14,7 +14,7 @@ pub struct App {
     pub db: RefCell<Database>, pub settings: RefCell<Settings>,
     pub engine: RefCell<Engine>, pub queue: RefCell<Queue>, pub loader: Arc<Loader>, pub youtube: Arc<YouTube>, pub downloads: Downloads,
     pub pictures: Rc<Pictures>, pub rows: Rc<Rows>, pub queue_rows: Rc<Rows>,
-    pub playback: playback::State, pub list: lists::State, pub home: home::State,
+    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State,
     menu_actions: RefCell<Vec<Option<menu::Action>>>, menu_place: Cell<(f32, f32)>, toast_timer: Timer,
     dialog_accept: RefCell<Option<dialogs::Accept>>, dialog_picture: RefCell<Option<Option<String>>>,
     history: RefCell<Vec<String>>, tick: Timer,
@@ -69,6 +69,7 @@ impl App {
         if page != "playlist" { nav.set_playlist(-1); }
         nav.set_page(page.into());
         self.refresh_page(true);
+        self.refresh_video();
         self.focus();
     }
     pub fn back(self: &Rc<Self>) {
@@ -82,6 +83,10 @@ impl App {
         match self.page().as_str() {
             "home" => self.refresh_home(),
             "library" | "favorites" | "recent" | "playlist" | "artist" => self.refresh_list(fresh),
+            "stats" => self.refresh_stats(),
+            "downloads" => self.refresh_jobs(),
+            "settings" => self.refresh_settings(),
+            "equalizer" => self.equalizer_shown(),
             _ => {}
         }
     }
@@ -91,6 +96,7 @@ impl App {
         self.home_picture_ready(path);
         self.lists_picture_ready(path);
         self.player_picture_ready(path);
+        self.stage_picture_ready(path);
     }
 
     fn key(self: &Rc<Self>, key: &str, control: bool, shift: bool, alt: bool) -> bool {
@@ -99,14 +105,15 @@ impl App {
         if is(Key::Escape) {
             if self.ui.global::<Popup>().get_menu_open() { self.ui.global::<Popup>().set_menu_open(false); }
             else if !self.ui.global::<Dialog>().get_kind().is_empty() { self.close_dialog(); }
-            else { return false; }
+            else { return self.stage_escape(); }
             return true;
         }
-        if !self.ui.global::<Dialog>().get_kind().is_empty() { return false; }
+        if !self.ui.global::<Dialog>().get_kind().is_empty() || self.stage_blocks_keys() { return false; }
+        if is(Key::F11) { self.toggle_fullscreen(); return true; }
         if alt { if is(Key::LeftArrow) { self.back(); return true; } return false; }
         if is(Key::LeftArrow) || is(Key::RightArrow) {
             let forward = is(Key::RightArrow);
-            if control { if forward { self.next() } else { self.previous() } } else if shift { self.seek_by(if forward { 5.0 } else { -5.0 }); } else { return false; }
+            if control { if forward { self.next() } else { self.previous() } } else if shift { self.seek_by(if forward { 5.0 } else { -5.0 }); } else if self.ui.global::<crate::Stage>().get_fullscreen() { self.seek_by(if forward { 5.0 } else { -5.0 }); } else { return false; }
             return true;
         }
         if control && (is(Key::UpArrow) || is(Key::DownArrow)) { self.set_volume((self.playback.volume.get() + if is(Key::UpArrow) { 0.05 } else { -0.05 }).clamp(0.0, 1.0)); return true; }
@@ -116,7 +123,7 @@ impl App {
         match (control, letter.as_str()) {
             (true, "f") => self.go("search"), (true, "l") => self.go("library"), (true, "n") => self.new_playlist(Vec::new()), (true, "i") => self.import_files(None),
             (true, "a") if self.is_list() => self.select_all(),
-            (false, " ") => self.toggle(), (false, "m") => self.toggle_mute(), (false, "s") => self.toggle_shuffle(), (false, "r") => self.cycle_repeat(), (false, "l") => self.toggle_favorite(),
+            (false, " ") => self.toggle(), (false, "m") => self.toggle_mute(), (false, "s") => self.toggle_shuffle(), (false, "r") => self.cycle_repeat(), (false, "l") => self.toggle_favorite(), (false, "q") => self.toggle_panel(Some(0)), (false, "e") => self.go("equalizer"), (false, "t") => if self.page() == "nowplaying" { self.back() } else { self.go("nowplaying") }, (false, "v") => self.cycle_backdrop(), (false, "f") if self.page() == "nowplaying" => self.toggle_fullscreen(), (false, "[") => self.set_point(false), (false, "]") => self.set_point(true),
             _ if is(Key::Delete) && self.is_list() => self.delete_songs(self.rows.chosen().into_iter().map(|row| row.song).collect()),
             _ if is(Key::Return) && self.is_list() => { let first = self.rows.selected.borrow().iter().min().copied(); if let Some(index) = first { self.play_row(index); } }
             _ => return false,
@@ -138,6 +145,10 @@ impl App {
         self.bind_player();
         self.bind_lists();
         self.bind_home();
+        self.bind_panel();
+        self.bind_sound();
+        self.bind_pages();
+        self.bind_stage();
         self.ui.global::<crate::Songs>().set_items(ModelRc::from(self.rows.clone()));
         self.ui.global::<crate::Queue>().set_items(ModelRc::from(self.queue_rows.clone()));
     }
@@ -178,6 +189,9 @@ impl App {
         if let Some(color) = color(settings.text("glow")) { theme.set_glow(color); }
         if let Some(color) = color(settings.text("base")) { theme.set_base(color); }
         theme.set_motion(settings.bool("fxTransitions"));
+        drop(settings);
+        self.song_colors();
+        self.ui.global::<crate::Stage>().set_bars(self.settings.borrow().bool("fxVisualizer"));
     }
 }
 
@@ -215,7 +229,7 @@ pub fn run() -> anyhow::Result<()> {
     let app = Rc::new(App {
         rows: Rows::new(pictures.clone(), false), queue_rows: Rows::new(pictures.clone(), true), pictures, ui, paths, runtime,
         db: RefCell::new(db), settings: RefCell::new(settings), engine: RefCell::new(Engine::new()), queue: RefCell::default(), loader, youtube, downloads,
-        playback: Default::default(), list: Default::default(), home: Default::default(),
+        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(),
         menu_actions: RefCell::default(), menu_place: Cell::default(), toast_timer: Timer::default(), dialog_accept: RefCell::default(), dialog_picture: RefCell::default(),
         history: RefCell::default(), tick: Timer::default(),
     });
@@ -225,7 +239,11 @@ pub fn run() -> anyhow::Result<()> {
     app.restore_session();
     app.refresh_playlists();
     app.refresh_page(true);
+    let open = app.settings.borrow().bool("rightPanelVisible");
+    app.ui.global::<Player>().set_panel_open(open);
+    app.refresh_panel();
     { let weak = Rc::downgrade(&app); app.tick.start(TimerMode::Repeated, Duration::from_millis(40), move || if let Some(app) = weak.upgrade() { app.player_tick(); }); }
+    app.trim_cache(app.settings.borrow().int("audioCacheMb") as u64);
     app.ui.show()?;
     app.focus();
     #[cfg(debug_assertions)] debug_script(&app);
@@ -262,6 +280,14 @@ fn debug_script(app: &Rc<App>) {
                 }
                 "type" => for letter in value.chars() { let text: slint::SharedString = letter.into(); app.ui.window().dispatch_event(WindowEvent::KeyPressed { text: text.clone() }); app.ui.window().dispatch_event(WindowEvent::KeyReleased { text }); },
                 "state" => { let player = app.ui.global::<Player>(); eprintln!("STATE page={} song={} time={} playing={} loading={} rows={} queue={} toast={}", app.page(), player.get_title(), player.get_time(), player.get_playing(), player.get_loading(), slint::Model::row_count(&*app.rows), app.queue.borrow().items.len(), app.ui.global::<Popup>().get_toast()); }
+                "stage" => eprintln!("STAGE {}", app.debug_stage()),
+                "mode" => app.set_stage_mode(point.x as i32),
+                "full" => app.toggle_fullscreen(),
+                "find" => if let Some(song) = app.current() { app.open_finder(&song, &value); },
+                "escape" => { app.key(slint::SharedString::from(slint::platform::Key::Escape).as_str(), false, false, false); }
+                "set" => { let (key, text) = value.split_once(" ").unwrap_or((&value, "")); app.save_setting(key, serde_json::from_str::<serde_json::Value>(text).unwrap_or_else(|_| text.into())); }
+                "seek" => app.seek(point.x as f64),
+                "stream" => { let mut parts = value.splitn(3, "|"); let (id, artist, title) = (parts.next().unwrap_or(""), parts.next().unwrap_or("Tests"), parts.next().unwrap_or("Stream")); let url = format!("https://www.youtube.com/watch?v={id}"); let path = format!("stream:{url}"); let _ = app.db.borrow().add_song(&sonus::db::NewSong { path: &path, title, artist, album: "", duration: 0.0, cover: None, source: "youtube", url: Some(&url), hidden: false }); let song = app.db.borrow().song_by_path(&path).ok().flatten(); if let Some(song) = song { app.play_songs(vec![song], Some(0), None); } }
                 "quit" => { app.quit(); return; }
                 other => eprintln!("unknown step {other}"),
             }

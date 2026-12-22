@@ -63,6 +63,8 @@ impl Database {
             song_id: row.get(0)?, name: row.get(1)?, artist: row.get(2)?, listened_ms: row.get(3)?, plays: row.get(4)?, estimated: row.get(5)?,
         }))?.collect::<rusqlite::Result<_>>()?)
     }
+    /// When the first real (not estimated) listen happened
+    pub fn first_listen(&self) -> Result<Option<f64>> { Ok(self.connection.query_row("SELECT MIN(startedAt) FROM listens WHERE estimated=0", [], |row| row.get(0))?) }
     pub fn all_listened(&self) -> Result<std::collections::HashMap<i64, i64>> {
         let mut statement = self.connection.prepare_cached("SELECT songId, SUM(listenedMs) FROM listens WHERE songId IS NOT NULL GROUP BY songId")?;
         Ok(statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?)

@@ -86,6 +86,14 @@ pub fn equalizer(gains: &[f64; 10], sample_rate: f64) -> Vec<Biquad> {
     }).collect()
 }
 
+impl Biquad {
+    /// Loudness change at one frequency, in dB (for the curve on screen)
+    pub fn response_db(&self, frequency: f64, sample_rate: f64) -> f64 {
+        let angle = 2.0 * std::f64::consts::PI * frequency / sample_rate;
+        let sum = |c0: f64, c1: f64, c2: f64| { let (real, imaginary) = (c0 + c1 * angle.cos() + c2 * (2.0 * angle).cos(), c1 * angle.sin() + c2 * (2.0 * angle).sin()); real * real + imaginary * imaginary };
+        10.0 * (sum(self.b[0], self.b[1], self.b[2]) / sum(1.0, self.a[0], self.a[1])).max(1e-12).log10()
+    }
+}
 pub fn bass_boost(amount: f64, sample_rate: f64) -> Option<Biquad> {
     (amount > 0.004).then(|| Biquad::new(Shape::LowShelf, 100.0, amount.min(1.0) * BASS_MAX_DB, sample_rate))
 }
