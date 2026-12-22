@@ -214,6 +214,12 @@ impl Database {
     }
     pub fn set_lyrics(&self, id: i64, lyrics: &crate::lyrics::Lyrics) -> Result<()> { self.connection.execute("UPDATE songs SET lyrics=?, syncedLyrics=?, lyricsChecked=1 WHERE id=?", params![lyrics.plain, lyrics.synced, id])?; Ok(()) }
     pub fn set_lyrics_auto(&self, id: i64, on: bool) -> Result<()> { self.connection.execute("UPDATE songs SET lyricsAuto=?1, lyricsChecked=CASE WHEN ?1 AND COALESCE(lyrics,'')='' THEN 0 ELSE lyricsChecked END WHERE id=?2", params![on, id])?; Ok(()) }
+    /// Songs whose lyrics were not found get another chance when the search becomes better.
+    pub fn forget_missing_lyrics(&self) -> Result<()> { self.connection.execute("UPDATE songs SET lyricsChecked=0 WHERE COALESCE(lyrics,'')='' AND COALESCE(syncedLyrics,'')=''", [])?; Ok(()) }
+    /// Artist, title and address of every song, to know what is already there.
+    pub fn known_songs(&self) -> Result<Vec<Song>> { self.songs("", []) }
+    pub fn set_cover(&self, id: i64, cover: &str) -> Result<()> { self.connection.execute("UPDATE songs SET cover=? WHERE id=?", params![cover, id])?; Ok(()) }
+    pub fn set_path(&self, id: i64, path: &str, url: Option<&str>) -> Result<()> { self.connection.execute("UPDATE songs SET path=?, url=COALESCE(?, url) WHERE id=?", params![path, url, id])?; Ok(()) }
     pub fn video_auto(&self, id: i64) -> Result<bool> { Ok(self.connection.query_row("SELECT COALESCE(videoAuto,1) FROM songs WHERE id=?", [id], |row| row.get::<_, i64>(0))? != 0) }
     pub fn set_video_auto(&self, id: i64, on: bool) -> Result<()> { self.connection.execute("UPDATE songs SET videoAuto=? WHERE id=?", params![on, id])?; Ok(()) }
     pub fn local_hour(&self) -> i64 { self.connection.query_row("SELECT CAST(strftime('%H','now','localtime') AS INTEGER)", [], |row| row.get(0)).unwrap_or(12) }

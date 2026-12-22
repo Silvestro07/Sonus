@@ -2,3 +2,1326 @@ msgid ""
 msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Chiudi"
+msgstr "Close"
+
+msgid "Annulla"
+msgstr "Cancel"
+
+msgid "Scegli foto"
+msgstr "Choose photo"
+
+msgid "Rimuovi foto"
+msgstr "Remove photo"
+
+msgid "TITOLO"
+msgstr "TITLE"
+
+msgid "NOME"
+msgstr "NAME"
+
+msgid "ARTISTA"
+msgstr "ARTIST"
+
+msgid "DESCRIZIONE"
+msgstr "DESCRIPTION"
+
+msgid "ALBUM"
+msgstr "ALBUM"
+
+msgid "Scrivi i dati anche nel file"
+msgstr "Write the details in the file too"
+
+msgid "Salva"
+msgstr "Save"
+
+msgid "Cerca canzoni, artisti, link"
+msgstr "Search songs, artists, links"
+
+msgid "TEMPO DI ASCOLTO"
+msgstr "LISTENING TIME"
+
+msgid "Settimana"
+msgstr "Week"
+
+msgid "Mese"
+msgstr "Month"
+
+msgid "Anno"
+msgstr "Year"
+
+msgid "IN RIPRODUZIONE"
+msgstr "NOW PLAYING"
+
+msgid "IN PAUSA"
+msgstr "PAUSED"
+
+msgid "RIPRENDI DA QUI"
+msgstr "JUMP BACK IN"
+
+msgid "LE PIÙ ASCOLTATE"
+msgstr "MOST PLAYED"
+
+msgid "Tutte"
+msgstr "All"
+
+msgid "Ascolta qualche canzone e la troverai qui"
+msgstr "Play some songs and you will find them here"
+
+msgid "I TUOI ARTISTI"
+msgstr "YOUR ARTISTS"
+
+msgid "Qui ci saranno i tuoi artisti preferiti"
+msgstr "Your favorite artists will be here"
+
+msgid "Cerca il testo"
+msgstr "Find lyrics"
+
+msgid "Cerca un video"
+msgstr "Find a video"
+
+msgid "Indietro"
+msgstr "Back"
+
+msgid "Testo"
+msgstr "Lyrics"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Video + Testo"
+msgstr "Video + Lyrics"
+
+msgid "Video di sfondo: spento"
+msgstr "Background video: off"
+
+msgid "Video di sfondo"
+msgstr "Background video"
+
+msgid "Video di sfondo, da solo a mouse fermo"
+msgstr "Background video, on its own when the mouse rests"
+
+msgid "Opzioni del video"
+msgstr "Video options"
+
+msgid "Opzioni del testo"
+msgstr "Lyrics options"
+
+msgid "Schermo intero (F11)"
+msgstr "Full screen (F11)"
+
+msgid "Scrivi il testo"
+msgstr "Write the lyrics"
+
+msgid "Incolla il testo normale, oppure con i tempi: [00:12.34] riga"
+msgstr "Paste plain lyrics, or lyrics with times: [00:12.34] line"
+
+msgid "Scegli il video"
+msgstr "Choose the video"
+
+msgid "Artista e titolo"
+msgstr "Artist and title"
+
+msgid "Cerca un video o incolla un link"
+msgstr "Search for a video or paste a link"
+
+msgid "Cerca"
+msgstr "Search"
+
+msgid "Anteprima del testo"
+msgstr "Lyrics preview"
+
+msgid "Scrivi o incolla"
+msgstr "Write or paste"
+
+msgid "L'audio resta quello della canzone"
+msgstr "The sound stays the song's own"
+
+msgid "Usa questo testo"
+msgstr "Use these lyrics"
+
+msgid "Usa questo video"
+msgstr "Use this video"
+
+msgid "LA TUA MUSICA"
+msgstr "YOUR MUSIC"
+
+msgid "Download"
+msgstr "Downloads"
+
+msgid "Apri la cartella"
+msgstr "Open the folder"
+
+msgid "Togli i completati"
+msgstr "Clear finished"
+
+msgid "Nessun download"
+msgstr "No downloads"
+
+msgid "Le canzoni che scarichi compariranno qui"
+msgstr "The songs you download will show up here"
+
+msgid "Riprova"
+msgstr "Try again"
+
+msgid "QUANTO ASCOLTI"
+msgstr "HOW MUCH YOU LISTEN"
+
+msgid "Statistiche"
+msgstr "Stats"
+
+msgid "Sempre"
+msgstr "All time"
+
+msgid "Il tuo anno"
+msgstr "Your year"
+
+msgid "ASCOLTO"
+msgstr "LISTENING"
+
+msgid "AL GIORNO"
+msgstr "PER DAY"
+
+msgid "RIPRODUZIONI"
+msgstr "PLAYS"
+
+msgid "CANZONI"
+msgstr "SONGS"
+
+msgid "ARTISTI"
+msgstr "ARTISTS"
+
+msgid "CANZONI PIÙ ASCOLTATE"
+msgstr "MOST PLAYED SONGS"
+
+msgid "Ancora niente in questo periodo"
+msgstr "Nothing yet in this period"
+
+msgid "ARTISTI PIÙ ASCOLTATI"
+msgstr "MOST LISTENED ARTISTS"
+
+msgid "LE TUE PREFERITE"
+msgstr "YOUR FAVORITES"
+
+msgid "Premi il cuore accanto alle canzoni che ami"
+msgstr "Press the heart next to the songs you love"
+
+msgid "SUONO"
+msgstr "SOUND"
+
+msgid "Equalizzatore"
+msgstr "Equalizer"
+
+msgid "Salva preset"
+msgstr "Save preset"
+
+msgid "Elimina"
+msgstr "Delete"
+
+msgid "Azzera"
+msgstr "Reset"
+
+msgid "Bassi"
+msgstr "Bass"
+
+msgid "Medi"
+msgstr "Mids"
+
+msgid "Alti"
+msgstr "Treble"
+
+msgid "Bilanciamento"
+msgstr "Balance"
+
+msgid "Centro"
+msgstr "Center"
+
+msgid "S {}%"
+msgstr "L {}%"
+
+msgid "D {}%"
+msgstr "R {}%"
+
+msgid "Impostazioni"
+msgstr "Settings"
+
+msgid "Coda"
+msgstr "Queue"
+
+msgid "Loop A-B"
+msgstr "A-B loop"
+
+msgid "Svuota"
+msgstr "Clear"
+
+msgid "La coda è vuota"
+msgstr "The queue is empty"
+
+msgid "Avvia una canzone o aggiungila dal suo menu"
+msgstr "Play a song or add one from its menu"
+
+msgid "Trascina sulla forma d'onda, oppure premi A e B mentre ascolti."
+msgstr "Drag on the waveform, or press A and B while you listen."
+
+msgid "Inizio qui ([)"
+msgstr "Start here ([)"
+
+msgid "Fine qui (])"
+msgstr "End here (])"
+
+msgid "Ferma il loop"
+msgstr "Stop the loop"
+
+msgid "Ripeti"
+msgstr "Loop"
+
+msgid "Taglia questa parte"
+msgstr "Cut this part"
+
+msgid "Togli la selezione"
+msgstr "Clear the selection"
+
+msgid "LOOP SALVATI"
+msgstr "SAVED LOOPS"
+
+msgid "Nessuno per questa canzone"
+msgstr "None for this song"
+
+msgid "Velocità ed effetti"
+msgstr "Speed and effects"
+
+msgid "Normale"
+msgstr "Normal"
+
+msgid "Velocità"
+msgstr "Speed"
+
+msgid "Mantieni la voce naturale"
+msgstr "Keep the voice natural"
+
+msgid "Spento"
+msgstr "Off"
+
+msgid "Grandezza stanza"
+msgstr "Room size"
+
+msgid "Valgono per tutte le canzoni. Doppio clic su una barra per azzerarla."
+msgstr "They apply to every song. Double-click a slider to reset it."
+
+msgid "Salva come nuova canzone"
+msgstr "Save as a new song"
+
+msgid "Timer di spegnimento"
+msgstr "Sleep timer"
+
+msgid "ALLA FINE"
+msgstr "LEFT"
+
+msgid "SPENTO"
+msgstr "OFF"
+
+msgid "A fine canzone"
+msgstr "At the end of the song"
+
+msgid "Annulla il timer"
+msgstr "Cancel the timer"
+
+msgid "Negli ultimi secondi il volume scende piano."
+msgstr "In the last seconds the volume slowly fades."
+
+msgid "Usa questo colore"
+msgstr "Use this color"
+
+msgid "Home"
+msgstr "Home"
+
+msgid "Scopri"
+msgstr "Discover"
+
+msgid "Stanze"
+msgstr "Rooms"
+
+msgid "Libreria"
+msgstr "Library"
+
+msgid "Preferiti"
+msgstr "Favorites"
+
+msgid "Recenti"
+msgstr "Recent"
+
+msgid "PLAYLIST"
+msgstr "PLAYLISTS"
+
+msgid "Nuova playlist"
+msgstr "New playlist"
+
+msgid "Niente in riproduzione"
+msgstr "Nothing playing"
+
+msgid "Scegli una canzone"
+msgstr "Pick a song"
+
+msgid "Preferita"
+msgstr "Favorite"
+
+msgid "Casuale (S)"
+msgstr "Shuffle (S)"
+
+msgid "Precedente"
+msgstr "Previous"
+
+msgid "Pausa"
+msgstr "Pause"
+
+msgid "Riproduci"
+msgstr "Play"
+
+msgid "Successiva"
+msgstr "Next"
+
+msgid "Ripeti la canzone (R)"
+msgstr "Repeat the song (R)"
+
+msgid "Ripeti tutto (R)"
+msgstr "Repeat all (R)"
+
+msgid "Ripeti (R)"
+msgstr "Repeat (R)"
+
+msgid "Testo e video (T)"
+msgstr "Lyrics and video (T)"
+
+msgid "Equalizzatore (E)"
+msgstr "Equalizer (E)"
+
+msgid "Coda e loop (Q)"
+msgstr "Queue and loops (Q)"
+
+msgid "Mini player"
+msgstr "Mini player"
+
+msgid "Muto (M)"
+msgstr "Mute (M)"
+
+msgid "Togli dalla coda"
+msgstr "Remove from the queue"
+
+msgid "PLAYLIST INTELLIGENTE"
+msgstr "SMART PLAYLIST"
+
+msgid "PLAYLIST CONDIVISA"
+msgstr "SHARED PLAYLIST"
+
+msgid "Casuale"
+msgstr "Shuffle"
+
+msgid "Importa"
+msgstr "Import"
+
+msgid "Altro"
+msgstr "More"
+
+msgid "Filtra"
+msgstr "Filter"
+
+msgid "ASCOLTATA"
+msgstr "LISTENED"
+
+msgid "DURATA"
+msgstr "LENGTH"
+
+msgid "Cancella"
+msgstr "Clear"
+
+msgid "{} canzoni · {} artisti"
+msgstr "{} songs · {} artists"
+
+msgid "Ascoltate di recente"
+msgstr "Recently played"
+
+msgid "Riproduci dopo"
+msgstr "Play next"
+
+msgid "Aggiungi alla coda"
+msgstr "Add to queue"
+
+msgid "Aggiungi a playlist"
+msgstr "Add to playlist"
+
+msgid "Salva nella libreria"
+msgstr "Save to library"
+
+msgid "Scarica sul PC"
+msgstr "Download to the PC"
+
+msgid "Modifica informazioni"
+msgstr "Edit details"
+
+msgid "Vai all'artista"
+msgstr "Go to artist"
+
+msgid "Mostra nella cartella"
+msgstr "Show in folder"
+
+msgid "Solo streaming (elimina il file)"
+msgstr "Streaming only (delete the file)"
+
+msgid "Apri su YouTube"
+msgstr "Open on YouTube"
+
+msgid "Togli da questa playlist"
+msgstr "Remove from this playlist"
+
+msgid "Elimina dalla libreria"
+msgstr "Delete from library"
+
+msgid "Download avviato: {}"
+msgstr "Download started: {}"
+
+msgid "Solo streaming"
+msgstr "Streaming only"
+
+msgid "Il file di \"{}\" andrà nel Cestino e la canzone si ascolterà da internet. Playlist, loop e minuti restano."
+msgstr "The file of \"{}\" will go to the Recycle Bin and the song will play from the internet. Playlists, loops and minutes stay."
+
+msgid "Elimina il file"
+msgstr "Delete the file"
+
+msgid "Eliminare \"{}\"?"
+msgstr "Delete \"{}\"?"
+
+msgid "Eliminare {}?"
+msgstr "Delete {}?"
+
+msgid "Verranno tolte anche dalle playlist. I file audio vanno nel Cestino di Windows."
+msgstr "They will leave the playlists too. The audio files go to the Windows Recycle Bin."
+
+msgid "Eliminate: {}"
+msgstr "Deleted: {}"
+
+msgid "{} file non sono andati nel Cestino: sono rimasti dov'erano"
+msgstr "{} files could not go to the Recycle Bin: they are still where they were"
+
+msgid "Si aggiorna da sola"
+msgstr "Updates by itself"
+
+msgid "Modifica playlist"
+msgstr "Edit playlist"
+
+msgid "Eliminare la playlist \"{}\"?"
+msgstr "Delete the playlist \"{}\"?"
+
+msgid "Le canzoni restano nella libreria."
+msgstr "The songs stay in the library."
+
+msgid "Aggiunta a {}"
+msgstr "Added to {}"
+
+msgid "Già nella playlist"
+msgstr "Already in the playlist"
+
+msgid "{} già presenti in questa playlist. Aggiungerle un'altra volta?"
+msgstr "{} already in this playlist. Add them again?"
+
+msgid "Aggiungi di nuovo"
+msgstr "Add again"
+
+msgid "AGGIUNGI A PLAYLIST"
+msgstr "ADD TO PLAYLIST"
+
+msgid "Riproduci in casuale"
+msgstr "Shuffle play"
+
+msgid "Modifica dettagli"
+msgstr "Edit details"
+
+msgid "Importa file qui"
+msgstr "Import files here"
+
+msgid "Sposta su"
+msgstr "Move up"
+
+msgid "Sposta giù"
+msgstr "Move down"
+
+msgid "Elimina playlist"
+msgstr "Delete playlist"
+
+msgid "Nessun file audio trovato"
+msgstr "No audio files found"
+
+msgid "Importate: {}"
+msgstr "Imported: {}"
+
+msgid "Scaricata: {}"
+msgstr "Downloaded: {}"
+
+msgid "Importa una cartella"
+msgstr "Import a folder"
+
+msgid "Aggiungi tutto alla coda"
+msgstr "Add everything to the queue"
+
+msgid "Seleziona tutto"
+msgstr "Select all"
+
+msgid "Ordina per artista"
+msgstr "Sort by artist"
+
+msgid "Chiudere Sonus?"
+msgstr "Close Sonus?"
+
+msgid "Ci sono download in corso: verranno interrotti."
+msgstr "Some downloads are still running: they will be stopped."
+
+msgid "Questa canzone non ha un video"
+msgstr "This song has no video"
+
+msgid "Avvia una canzone"
+msgstr "Play a song"
+
+msgid "Carico il video..."
+msgstr "Loading the video..."
+
+msgid "Il video non si apre: mostro la copertina"
+msgstr "The video does not open: showing the cover"
+
+msgid "Strumentale"
+msgstr "Instrumental"
+
+msgid "Cerco il testo..."
+msgstr "Looking for the lyrics..."
+
+msgid "Il servizio dei testi non risponde: riprovo da solo tra poco."
+msgstr "The lyrics service is not answering: I will try again soon."
+
+msgid "Testo automatico spento."
+msgstr "Automatic lyrics are off."
+
+msgid "Non ho trovato il testo da solo."
+msgstr "I could not find the lyrics by myself."
+
+msgid "Cerco..."
+msgstr "Searching..."
+
+msgid "La ricerca non risponde: riprova tra poco"
+msgstr "The search is not answering: try again soon"
+
+msgid "Nessun risultato"
+msgstr "No results"
+
+msgid "A tempo"
+msgstr "Synced"
+
+msgid "Cerca un altro video"
+msgstr "Find another video"
+
+msgid "Scegli un file dal PC"
+msgstr "Choose a file from the PC"
+
+msgid "Torna al video originale"
+msgstr "Back to the original video"
+
+msgid "Scarica il video sul PC"
+msgstr "Download the video to the PC"
+
+msgid "Togli il video"
+msgstr "Remove the video"
+
+msgid "Mostra il video di questa canzone"
+msgstr "Show this song's video"
+
+msgid "VIDEO"
+msgstr "VIDEO"
+
+msgid "Cerca un altro testo"
+msgstr "Find other lyrics"
+
+msgid "Cerca di nuovo da solo"
+msgstr "Search again automatically"
+
+msgid "Scrivi o correggi"
+msgstr "Write or correct"
+
+msgid "Togli i tempi"
+msgstr "Remove the times"
+
+msgid "Togli il testo"
+msgstr "Remove the lyrics"
+
+msgid "Testo automatico per questa canzone"
+msgstr "Automatic lyrics for this song"
+
+msgid "TESTO"
+msgstr "LYRICS"
+
+msgid "Comprende {} stimate dalle versioni prima della 2.0, che contavano solo le riproduzioni"
+msgstr "Includes {} estimated from versions before 2.0, which only counted plays"
+
+msgid "In coda"
+msgstr "Waiting"
+
+msgid "Cerco la versione giusta..."
+msgstr "Looking for the right version..."
+
+msgid "Scarico: {}%"
+msgstr "Downloading: {}%"
+
+msgid "Preparo il file..."
+msgstr "Preparing the file..."
+
+msgid "Scarico il video..."
+msgstr "Downloading the video..."
+
+msgid "Completato"
+msgstr "Done"
+
+msgid "Non riuscito"
+msgstr "Failed"
+
+msgid "Occupa {} MB"
+msgstr "Uses {} MB"
+
+msgid "Aspetto"
+msgstr "Appearance"
+
+msgid "Ascolto"
+msgstr "Listening"
+
+msgid "Generali"
+msgstr "General"
+
+msgid "LINGUA"
+msgstr "LANGUAGE"
+
+msgid "Scegli un colore"
+msgstr "Choose a color"
+
+msgid "Svuotare la memoria delle canzoni?"
+msgstr "Clear the stored songs?"
+
+msgid "Le canzoni restano nella libreria: la prossima volta ci metteranno qualche secondo in più a partire."
+msgstr "The songs stay in the library: next time they will take a few more seconds to start."
+
+msgid "Nessuna canzone"
+msgstr "No song"
+
+msgid "La forma d'onda arriva tra poco"
+msgstr "The waveform will be here soon"
+
+msgid "Preparo la forma d'onda..."
+msgstr "Preparing the waveform..."
+
+msgid "Forma d'onda non disponibile"
+msgstr "Waveform not available"
+
+msgid "Salva loop"
+msgstr "Save loop"
+
+msgid "Attiva"
+msgstr "Turn on"
+
+msgid "Rinomina"
+msgstr "Rename"
+
+msgid "Rinomina loop"
+msgstr "Rename loop"
+
+msgid "Aggiorna con la selezione"
+msgstr "Update with the selection"
+
+msgid "Loop eliminato"
+msgstr "Loop deleted"
+
+msgid "Non riesco a riprodurre \"{}\""
+msgstr "I can't play \"{}\""
+
+msgid "Non riesco a riprodurre \"{}\": passo alla prossima"
+msgstr "I can't play \"{}\": moving on to the next one"
+
+msgid "Artista sconosciuto"
+msgstr "Unknown artist"
+
+msgid "\"{}\" è nella libreria"
+msgstr "\"{}\" is in the library"
+
+msgid "Nome del preset"
+msgstr "Preset name"
+
+msgid "1 canzone"
+msgstr "1 song"
+
+msgid "{} canzoni"
+msgstr "{} songs"
+
+msgid "Aggiorna da un file"
+msgstr "Update from a file"
+
+msgid "Aggiorna"
+msgstr "Update"
+
+msgid "Aggiorno il motore YouTube..."
+msgstr "Updating the YouTube engine..."
+
+msgid "Aggiungi ai preferiti"
+msgstr "Add to favorites"
+
+msgid "Aggiungi canzoni dal loro menu, con il tasto destro"
+msgstr "Add songs from their menu, with a right click"
+
+msgid "Aggiunta alla coda"
+msgstr "Added to the queue"
+
+msgid "Aggiunte di recente"
+msgstr "Recently added"
+
+msgid "Animazioni"
+msgstr "Animations"
+
+msgid "Apri"
+msgstr "Open"
+
+msgid "Automatica"
+msgstr "Automatic"
+
+msgid "Barre a ritmo"
+msgstr "Dancing bars"
+
+msgid "Buon pomeriggio"
+msgstr "Good afternoon"
+
+msgid "Buonasera"
+msgstr "Good evening"
+
+msgid "Buongiorno"
+msgstr "Good morning"
+
+msgid "Cambia subito, senza riavviare"
+msgstr "Changes right away, no restart"
+
+msgid "Cambia"
+msgstr "Change"
+
+msgid "Canzoni già ascoltate"
+msgstr "Songs already played"
+
+msgid "Cartella dati"
+msgstr "Data folder"
+
+msgid "Cartella musica"
+msgstr "Music folder"
+
+msgid "Colore principale su misura"
+msgstr "Custom main color"
+
+msgid "Colore principale"
+msgstr "Main color"
+
+msgid "Colore scelto per le canzoni"
+msgstr "Chosen color for the songs"
+
+msgid "Colore scelto"
+msgstr "Chosen color"
+
+msgid "Colori della canzone"
+msgstr "Song colors"
+
+msgid "Colori originali"
+msgstr "Original colors"
+
+msgid "Con tempo e copertina"
+msgstr "With time and cover"
+
+msgid "Controlla da solo se c'è una nuova versione"
+msgstr "Check for new versions automatically"
+
+msgid "Controlla ora"
+msgstr "Check now"
+
+msgid "Copertina"
+msgstr "Cover"
+
+msgid "Copia i file importati nella cartella musica"
+msgstr "Copy imported files to the music folder"
+
+msgid "Copia il registro per farlo controllare: non contiene password"
+msgstr "Copies the log so it can be checked: it contains no passwords"
+
+msgid "Copia"
+msgstr "Copy"
+
+msgid "Creo la nuova canzone..."
+msgstr "Creating the new song..."
+
+msgid "Da riscoprire"
+msgstr "Rediscover"
+
+msgid "Diagnostica"
+msgstr "Diagnostics"
+
+msgid "Dissolvenza all'inizio e alla fine"
+msgstr "Fade at the start and at the end"
+
+msgid "Ferma il video quando non si vede"
+msgstr "Pause the video when it can't be seen"
+
+msgid "Fluidità"
+msgstr "Smoothness"
+
+msgid "ID app Discord"
+msgstr "Discord app ID"
+
+msgid "Il cuore che esplode, la copertina che pulsa sui bassi"
+msgstr "The bursting heart, the cover that pulses with the bass"
+
+msgid "Il file del video è rimasto dov'era"
+msgstr "The video file is still where it was"
+
+msgid "Il motore è già aggiornato"
+msgstr "The engine is already up to date"
+
+msgid "Il titolo non può essere vuoto"
+msgstr "The title can't be empty"
+
+msgid "Il video della canzone fa da sfondo"
+msgstr "The song's video is the background"
+
+msgid "Il video resta da solo quando non tocchi il mouse"
+msgstr "The video stays on its own when you don't touch the mouse"
+
+msgid "Immagine non leggibile"
+msgstr "This picture can't be read"
+
+msgid "Importa i tuoi file, trascinali qui, oppure cerca una canzone"
+msgstr "Import your files, drop them here, or search for a song"
+
+msgid "Importazione in corso..."
+msgstr "Importing..."
+
+msgid "In riproduzione"
+msgstr "Now playing"
+
+msgid "Insieme alle canzoni che scarichi"
+msgstr "Together with the songs you download"
+
+msgid "Interfaccia fatta con Slint"
+msgstr "Interface made with Slint"
+
+msgid "L'interfaccia prende i colori di quello che ascolti"
+msgstr "The interface takes the colors of what you listen to"
+
+msgid "La tua libreria è vuota"
+msgstr "Your library is empty"
+
+msgid "Le canzoni di YouTube si aggiungono senza scaricarle: non occupano spazio, ma serve internet"
+msgstr "YouTube songs are added without downloading them: they take no space, but need the internet"
+
+msgid "Le più ascoltate"
+msgstr "Most played"
+
+msgid "Le ultime canzoni ascoltate compariranno qui"
+msgstr "The last songs you played will show up here"
+
+msgid "Lingua"
+msgstr "Language"
+
+msgid "Loop {}"
+msgstr "Loop {}"
+
+msgid "Mai ascoltate"
+msgstr "Never played"
+
+msgid "Memoria svuotata"
+msgstr "Stored songs cleared"
+
+msgid "Mostra il video in streaming"
+msgstr "Show the video by streaming it"
+
+msgid "Mostra su Discord cosa ascolti"
+msgstr "Show on Discord what you listen to"
+
+msgid "Motore YouTube"
+msgstr "YouTube engine"
+
+msgid "Motore aggiornato: vale dal prossimo avvio"
+msgstr "Engine updated: it applies from the next start"
+
+msgid "Nessuna canzone preferita"
+msgstr "No favorite songs"
+
+msgid "Nessuna canzone qui"
+msgstr "No songs here"
+
+msgid "No"
+msgstr "No"
+
+msgid "Non hai ancora ascoltato niente"
+msgstr "You have not listened to anything yet"
+
+msgid "Nuova versione di Sonus"
+msgstr "New Sonus version"
+
+msgid "Ora è in streaming, ma il file è rimasto dov'era"
+msgstr "It is streaming now, but the file is still where it was"
+
+msgid "Ora è solo in streaming"
+msgstr "It is streaming only now"
+
+msgid "Passaggio tra le canzoni"
+msgstr "Crossfade between songs"
+
+msgid "Personalizzato"
+msgstr "Custom"
+
+msgid "Piatto"
+msgstr "Flat"
+
+msgid "Piccoli effetti"
+msgstr "Small effects"
+
+msgid "Più immagini al secondo, più lavoro per il PC"
+msgstr "More pictures per second, more work for the PC"
+
+msgid "Premi il cuore accanto a una canzone per trovarla qui"
+msgstr "Press the heart next to a song to find it here"
+
+msgid "Prendi i colori da"
+msgstr "Take the colors from"
+
+msgid "Pulsanti e finestre si muovono con dolcezza"
+msgstr "Buttons and windows move smoothly"
+
+msgid "Qualità MP3 (kbps)"
+msgstr "MP3 quality (kbps)"
+
+msgid "Qualità"
+msgstr "Quality"
+
+msgid "Quando non è scaricato"
+msgstr "When it is not downloaded"
+
+msgid "Questa canzone non è più nella libreria"
+msgstr "This song is no longer in the library"
+
+msgid "Questa playlist si riempie da sola mentre ascolti"
+msgstr "This playlist fills itself while you listen"
+
+msgid "Questo nome è già usato"
+msgstr "This name is already used"
+
+msgid "Restano pronte sul disco e partono subito. Le più vecchie si cancellano da sole"
+msgstr "They stay ready on the disk and start at once. The oldest ones are deleted by themselves"
+
+msgid "Ripristina"
+msgstr "Restore"
+
+msgid "Riproduzione fermata a fine canzone"
+msgstr "Playback stopped at the end of the song"
+
+msgid "Risultati della ricerca"
+msgstr "Search results"
+
+msgid "Salva anche il video"
+msgstr "Save the video too"
+
+msgid "Salvata nella libreria"
+msgstr "Saved to the library"
+
+msgid "Salvato, ma il file non si può modificare adesso"
+msgstr "Saved, but the file can't be changed right now"
+
+msgid "Scegli"
+msgstr "Choose"
+
+msgid "Scrivi due tempi, per esempio 0:12.500"
+msgstr "Write two times, for example 0:12.500"
+
+msgid "Se hai ricevuto un Sonus_Setup"
+msgstr "If someone gave you a Sonus_Setup"
+
+msgid "Se un gioco o un'altra finestra copre Sonus, il PC resta libero"
+msgstr "If a game or another window covers Sonus, the PC stays free"
+
+msgid "Seconda luce su misura"
+msgstr "Custom second light"
+
+msgid "Seconda luce"
+msgstr "Second light"
+
+msgid "Seleziona prima una parte della canzone"
+msgstr "Select a part of the song first"
+
+msgid "Sfondo su misura"
+msgstr "Custom background"
+
+msgid "Sfondo"
+msgstr "Background"
+
+msgid "Si aggiorna da solo ogni giorno. Serve se YouTube smette di funzionare"
+msgstr "Updates itself every day. Useful if YouTube stops working"
+
+msgid "Si muovono con la musica nella pagina della canzone"
+msgstr "They move with the music on the song page"
+
+msgid "Sonus usa anche FFmpeg, yt-dlp, Deno e Python"
+msgstr "Sonus also uses FFmpeg, yt-dlp, Deno and Python"
+
+msgid "Spazio usato"
+msgstr "Space used"
+
+msgid "Testo non trovato"
+msgstr "Lyrics not found"
+
+msgid "Timer finito: buonanotte"
+msgstr "Timer finished: good night"
+
+msgid "Togli dai preferiti"
+msgstr "Remove from favorites"
+
+msgid "Trova i testi da solo"
+msgstr "Find lyrics automatically"
+
+msgid "Una sfuma mentre l'altra comincia"
+msgstr "One fades while the other starts"
+
+msgid "Verrà riprodotta dopo questa"
+msgstr "It will play after this one"
+
+msgid "Video di sfondo spento"
+msgstr "Background video off"
+
+msgid "Video nel Cestino"
+msgstr "Video moved to the Recycle Bin"
+
+msgid "COLORI"
+msgstr "COLORS"
+
+msgid "EFFETTI"
+msgstr "EFFECTS"
+
+msgid "MEMORIA"
+msgstr "STORAGE"
+
+msgid "LIBRERIA"
+msgstr "LIBRARY"
+
+msgid "DOWNLOAD"
+msgstr "DOWNLOADS"
+
+msgid "DISCORD"
+msgstr "DISCORD"
+
+msgid "AGGIORNAMENTI"
+msgstr "UPDATES"
+
+msgid "ASSISTENZA"
+msgstr "HELP"
+
+msgid "INFORMAZIONI"
+msgstr "ABOUT"
+
+msgid "Vuoto = quello di Sonus"
+msgstr "Empty = the Sonus one"
+
+msgid "Immagini"
+msgstr "Pictures"
+
+msgid "Canzone, playlist, artista o comando"
+msgstr "Song, playlist, artist or command"
+
+msgid "In attesa"
+msgstr "Waiting"
+
+msgid "Non trovata"
+msgstr "Not found"
+
+msgid "Importa come playlist"
+msgstr "Import as playlist"
+
+msgid "Scrivi e premi Invio. Puoi incollare anche il link di un video o di una playlist di YouTube, oppure di una playlist, un album o un brano di Spotify."
+msgstr "Type and press Enter. You can also paste a link to a YouTube video or playlist, or to a Spotify playlist, album or song."
+
+msgid "Non riesco a leggere questo link di Spotify: la playlist deve essere pubblica."
+msgstr "This Spotify link can't be read: the playlist has to be public."
+
+msgid "Aggiunte: {}"
+msgstr "Added: {}"
+
+msgid "Importata. Cerco le versioni giuste: {} di {}"
+msgstr "Imported. Finding the right versions: {} of {}"
+
+msgid "Importata. Da controllare: {}"
+msgstr "Imported. To check: {}"
+
+msgid "Importata"
+msgstr "Imported"
+
+msgid "Controlla la connessione a internet e riprova"
+msgstr "Check your internet connection and try again"
+
+msgid "Artista"
+msgstr "Artist"
+
+msgid "Playlist"
+msgstr "Playlist"
+
+msgid "Vai"
+msgstr "Go"
+
+msgid "Cerca \"{}\" online"
+msgstr "Search \"{}\" online"
+
+msgid "Leggo il link di Spotify..."
+msgstr "Reading the Spotify link..."
+
+msgid "Cerco su YouTube..."
+msgstr "Searching YouTube..."
+
+msgid "ALBUM DI SPOTIFY"
+msgstr "SPOTIFY ALBUM"
+
+msgid "BRANO DI SPOTIFY"
+msgstr "SPOTIFY SONG"
+
+msgid "PLAYLIST DI SPOTIFY"
+msgstr "SPOTIFY PLAYLIST"
+
+msgid "PLAYLIST DI YOUTUBE"
+msgstr "YOUTUBE PLAYLIST"
+
+msgid "Album"
+msgstr "Albums"
+
+msgid "Artisti simili"
+msgstr "Similar artists"
+
+msgid "Importa file"
+msgstr "Import files"
+
+msgid "YouTube"
+msgstr "YouTube"
+
+msgid "Da controllare"
+msgstr "To check"
+
+msgid "Da controllare: {}"
+msgstr "To check: {}"
+
+msgid "Nella libreria"
+msgstr "In your library"
+
+msgid "Canzone, artista, link di YouTube o di Spotify"
+msgstr "Song, artist, YouTube or Spotify link"
+
+msgid "Online"
+msgstr "Online"
+
+msgid "Cosa vuoi ascoltare?"
+msgstr "What do you want to hear?"
+
+msgid "Non è nella tua libreria"
+msgstr "Not in your library"
+
+msgid "Scrivi per cercare tra le tue canzoni, premi Invio per cercare online"
+msgstr "Type to search your songs, press Enter to search online"
+
+msgid "Premi Invio per cercare online"
+msgstr "Press Enter to search online"
+
+msgid "Scelte in base a quello che ascolti"
+msgstr "Picked from what you listen to"
+
+msgid "Cerco qualcosa per te..."
+msgstr "Looking for something for you..."
+
+msgid "Niente da mostrare"
+msgstr "Nothing to show"
+
+msgid "Consigliate per te"
+msgstr "Recommended for you"
+
+msgid "Perché hai ascoltato \"{}\""
+msgstr "Because you listened to \"{}\""
+
+msgid "Novità per te"
+msgstr "New for you"
+
+msgid "Artisti che potrebbero piacerti"
+msgstr "Artists you might like"
+
+msgid "I tuoi artisti"
+msgstr "Your artists"
+
+msgid "Classifica mondiale"
+msgstr "World chart"
+
+msgid "Top Italia"
+msgstr "Top Italy"
+
+msgid "Qual è la canzone giusta?"
+msgstr "Which is the right song?"
+
+msgid "Usa questa"
+msgstr "Use this one"
+
+msgid "{} Mrd"
+msgstr "{}B"
+
+msgid "{} Mln"
+msgstr "{}M"
+
+msgid "{} mila"
+msgstr "{}K"
+
+msgid "1 visualizzazione"
+msgstr "1 view"
+
+msgid "{} visualizzazioni"
+msgstr "{} views"
+
+msgid "Risultati da YouTube"
+msgstr "Results from YouTube"
+
+msgid "Più visti"
+msgstr "Most viewed"
+
+msgid "Più pertinenti"
+msgstr "Most relevant"
+
+msgid "SFONDO"
+msgstr "BACKGROUND"
+
+msgid "Colore dello sfondo"
+msgstr "Background color"
+
+msgid "Stile dello sfondo"
+msgstr "Background style"
+
+msgid "Tinta unita"
+msgstr "Plain color"
+
+msgid "Luce soffusa"
+msgstr "Soft glow"
+
+msgid "Copertina sfocata"
+msgstr "Blurred cover"
+
+msgid "Luminosità dello sfondo"
+msgstr "Background brightness"
+
+msgid "Bassa"
+msgstr "Low"
+
+msgid "Media"
+msgstr "Medium"
+
+msgid "Alta"
+msgstr "High"
+
+msgid "Due colori"
+msgstr "Two colors"
+
+msgid "Aggiunge una seconda luce accanto al colore principale"
+msgstr "Adds a second light next to the main color"

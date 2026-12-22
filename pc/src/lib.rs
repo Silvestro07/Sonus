@@ -18,4 +18,5 @@ pub mod matching;
 pub mod updates;
 pub mod queue;
 pub mod lyrics;
+pub mod web;
 pub mod desktop;

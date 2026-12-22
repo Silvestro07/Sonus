@@ -20,9 +20,10 @@ pub fn show_in_folder(path: &str) { use std::os::windows::process::CommandExt; l
 pub fn open_link(url: &str) { if url.starts_with("https://") || url.starts_with("http://") { let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn(); } }
 
 impl App {
-    pub fn is_list(&self) -> bool { matches!(self.page().as_str(), "library" | "favorites" | "recent" | "playlist" | "artist") }
+    pub fn is_list(&self) -> bool { matches!(self.page().as_str(), "library" | "favorites" | "recent" | "playlist" | "artist" | "search") }
     pub fn open_playlist(self: &Rc<Self>, id: i64) { self.list.playlist.set(id); self.go("playlist"); self.ui.global::<Nav>().set_playlist(id as i32); }
     pub fn open_artist(self: &Rc<Self>, name: &str) { *self.list.artist.borrow_mut() = name.to_owned(); self.go("artist"); }
+    pub fn list_playlists(&self) -> Vec<(i64, String)> { self.list.known.borrow().iter().map(|playlist| (playlist.id, playlist.name.clone())).collect() }
     pub fn playlist_name(&self, id: i64) -> String { self.list.known.borrow().iter().find(|playlist| playlist.id == id).map(|playlist| playlist.name.clone()).unwrap_or_default() }
     pub fn playlist_songs(self: &Rc<Self>, id: i64) -> Vec<Song> {
         let db = self.db.borrow();
@@ -36,7 +37,7 @@ impl App {
         let shown = self.ui.global::<Songs>();
         let row = |song: Song| Row { key: song.id, song };
         let read = { let db = self.db.borrow(); match page.as_str() {
-            "favorites" => db.favorites(), "recent" => db.recently_played(100), "artist" => db.by_artist(&self.list.artist.borrow()), "library" => db.all_songs(), _ => Ok(Vec::new()) } };
+            "favorites" => db.favorites(), "recent" => db.recently_played(100), "artist" => db.by_artist(&self.list.artist.borrow()), "library" => db.all_songs(), "search" => { let query = self.typed_query(); if query.is_empty() { Ok(Vec::new()) } else { db.search(&query) } } _ => Ok(Vec::new()) } };
         let rows: Vec<Row> = if page != "playlist" { self.checked(read).unwrap_or_default().into_iter().map(row).collect() }
             else if id < 0 { self.playlist_songs(id).into_iter().map(row).collect() }
             else { let entries = self.db.borrow().entries(id); self.checked(entries).unwrap_or_default().into_iter().map(|entry| Row { key: entry.id, song: entry.song }).collect() };
@@ -291,7 +292,7 @@ impl App {
             if app.page() == "playlist" && app.list.playlist.get() == id { app.show("library"); }
         });
     }
-    fn put_in_playlist(self: &Rc<Self>, id: i64, songs: &[i64]) {
+    pub fn put_in_playlist(self: &Rc<Self>, id: i64, songs: &[i64]) {
         let done = self.db.borrow().unhide(songs); self.checked(done);
         let done = self.db.borrow_mut().add_to_playlist(id, songs);
         if self.checked(done).is_none() { return; }
@@ -307,7 +308,7 @@ impl App {
         if !new.is_empty() { self.put_in_playlist(id, &new); }
         self.confirm(&tr("Già nella playlist"), &trf("{} già presenti in questa playlist. Aggiungerle un'altra volta?", &[&text::songs(again)]), &tr("Aggiungi di nuovo"), false, move |app| app.put_in_playlist(id, &songs.iter().copied().filter(|song| known.contains(song)).collect::<Vec<_>>()));
     }
-    fn choose_playlist(self: &Rc<Self>, songs: Vec<i64>, except: Option<i64>) {
+    pub fn choose_playlist(self: &Rc<Self>, songs: Vec<i64>, except: Option<i64>) {
         let list = songs.clone();
         let mut entries = vec![entry(icon!("plus"), &tr("Nuova playlist"), move |app| app.new_playlist(list.clone())), line()];
         for playlist in self.list.known.borrow().iter().filter(|playlist| Some(playlist.id) != except) { let (id, songs) = (playlist.id, songs.clone()); entries.push(entry(icon!("list"), &playlist.name, move |app| app.add_to_playlist(id, songs.clone()))); }

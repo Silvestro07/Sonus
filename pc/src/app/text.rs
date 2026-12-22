@@ -8,6 +8,15 @@ pub fn set_english(english: bool) {
     ENGLISH.store(english, Ordering::Relaxed);
     let _ = slint::select_bundled_translation(if english { "en" } else { "" });
 }
+/// "1,2 Mln visualizzazioni"
+pub fn views(count: i64) -> String {
+    let (size, unit) = match count { 1_000_000_000.. => (1e9, "{} Mrd"), 1_000_000.. => (1e6, "{} Mln"), 10_000.. => (1e3, "{} mila"), _ => (1.0, "{}") };
+    let number = count as f64 / size;
+    let number = if size > 1e3 && number < 100.0 { format!("{:.1}", (number * 10.0).floor() / 10.0) } else { format!("{}", number.floor()) };
+    let number = number.trim_end_matches(".0").replace('.', if english() { "." } else { "," });
+    let number = match unit { "{} Mrd" => trf("{} Mrd", &[&number]), "{} Mln" => trf("{} Mln", &[&number]), "{} mila" => trf("{} mila", &[&number]), _ => number };
+    if count == 1 { tr("1 visualizzazione") } else { trf("{} visualizzazioni", &[&number]) }
+}
 pub fn english() -> bool { ENGLISH.load(Ordering::Relaxed) }
 pub fn tr(text: &str) -> String { if english() { TABLE.get(text).cloned().unwrap_or_else(|| text.to_owned()) } else { text.to_owned() } }
 /// "{}" is replaced by the values, in order.
@@ -15,7 +24,7 @@ pub fn trf(text: &str, values: &[&str]) -> String { values.iter().fold(tr(text),
 
 pub fn read_po(text: &str) -> HashMap<String, String> {
     let (mut table, mut key) = (HashMap::new(), String::new());
-    let unquote = |line: &str| line.trim().trim_matches('"').replace("\\n", "\n").replace("\\\"", "\"");
+    let unquote = |line: &str| line.trim().strip_prefix('"').and_then(|line| line.strip_suffix('"')).unwrap_or_default().replace("\\n", "\n").replace("\\\"", "\"");
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("msgid ") { key = unquote(rest); }
         else if let Some(rest) = line.strip_prefix("msgstr ") { let value = unquote(rest); if !key.is_empty() && !value.is_empty() { table.insert(std::mem::take(&mut key), value); } }
@@ -54,6 +63,18 @@ mod tests {
                 for found in pattern.captures_iter(&std::fs::read_to_string(file.path()).unwrap()) {
                     let text = found[1].replace("\\\"", "\"");
                     if !TABLE.contains_key(&text) && !missing.contains(&text) { missing.push(text); }
+                }
+            }
+        }
+        // Sentences that reach the screen in other ways: menus, settings, messages
+        let quoted = regex::Regex::new(r#"(?:^|[^br\w\\])"((?:[^"\\]|\\.)*)""#).unwrap();
+        const NAMES: [&str; 14] = ["Audio", "English", "Italiano", "Stream", "Tests", "Slint", "Sonus", "MB", "GB", "Appearance", "Nightcore", "Slowed + Reverb", "Vaporwave", "MainWindow"];
+        for file in std::fs::read_dir(root.join("src/app")).unwrap().flatten() {
+            for line in std::fs::read_to_string(file.path()).unwrap().split("#[cfg(test)]").next().unwrap().lines().filter(|line| !["log!(", "eprintln!", "#[", "//", "cannot"].iter().any(|skip| line.contains(skip))) {
+                for found in quoted.captures_iter(line) {
+                    let text = found[1].replace("\\\"", "\"");
+                    let sentence = text.starts_with(|letter: char| letter.is_uppercase()) && text.chars().filter(|letter| letter.is_alphabetic()).count() > 1 && !text.contains("{e") && !text.contains(": {}") || text.contains(' ') && text.starts_with(char::is_uppercase);
+                    if sentence && !text.starts_with("SONUS_") && !(text.chars().count() == 3 && text.chars().all(char::is_uppercase)) && !NAMES.contains(&text.as_str()) && !TABLE.contains_key(&text) && !missing.contains(&text) { missing.push(text); }
                 }
             }
         }

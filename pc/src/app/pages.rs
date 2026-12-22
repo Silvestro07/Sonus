@@ -6,6 +6,8 @@ use sonus::{downloads::Stage, stats::Ranked};
 use std::{cell::{Cell, RefCell}, rc::Rc};
 
 pub const ACCENTS: [&str; 10] = ["#9B87F5", "#A970FF", "#5B8CFF", "#3D91F4", "#38C6D9", "#1ED760", "#7BD88F", "#FF8A1F", "#F2506B", "#FF4FA0"];
+const BACKGROUNDS: [&str; 3] = ["plain", "glow", "song"];
+const LIGHTS: [&str; 3] = ["low", "medium", "high"];
 const GLOWS: [&str; 8] = ["#4C6FFF", "#7A3CFF", "#0FA3B1", "#1FA35C", "#D9438F", "#E0592A", "#C9A227", "#5A5F73"];
 const BASES: [&str; 6] = ["#07070D", "#000000", "#0B1020", "#0A120E", "#130A10", "#101014"];
 const CACHE: [i64; 4] = [512, 2048, 5120, 20480];
@@ -61,14 +63,22 @@ impl App {
         let place = |id: &str, values: &[&str]| values.iter().position(|value| *value == settings.text(id)).unwrap_or(0);
         let swatches = |id: &str, title: &str, values: &[&str]| SettingItem { colors: ModelRc::new(VecModel::from(values.iter().filter_map(|text| super::color(text)).collect::<Vec<_>>())), current: values.iter().position(|value| value.eq_ignore_ascii_case(settings.text(id))).map_or(-1, |index| index as i32), ..item("swatches", id, title, "") };
         let own = |id: &str, title: &str| SettingItem { color: super::color(settings.text(id)).unwrap_or_default(), text: settings.text(id).to_uppercase().into(), ..item("color", id, title, "") };
+        let mut background = vec![item("title", "", "SFONDO", ""), swatches("base", "Colore dello sfondo", &BASES), own("base", "Sfondo su misura"),
+            choice("background", "Stile dello sfondo", "", &["Tinta unita", "Luce soffusa", "Copertina sfocata"], place("background", &BACKGROUNDS))];
+        if settings.text("background") != "plain" {
+            background.push(choice("backgroundLight", "Luminosità dello sfondo", "", &["Bassa", "Media", "Alta"], place("backgroundLight", &LIGHTS)));
+            background.push(switch("backgroundTwo", "Due colori", "Aggiunge una seconda luce accanto al colore principale"));
+            if settings.bool("backgroundTwo") { background.push(swatches("glow", "Seconda luce", &GLOWS)); background.push(own("glow", "Seconda luce su misura")); }
+        }
         match section {
-            0 => vec![
-                item("title", "", "COLORI", ""), swatches("accent", "Colore principale", &ACCENTS), own("accent", "Colore principale su misura"), swatches("glow", "Seconda luce", &GLOWS), own("glow", "Seconda luce su misura"), swatches("base", "Sfondo", &BASES), own("base", "Sfondo su misura"), button("resetColors", "Colori originali", "", "Ripristina"),
+            0 => [vec![
+                item("title", "", "COLORI", ""), swatches("accent", "Colore principale", &ACCENTS), own("accent", "Colore principale su misura"), button("resetColors", "Colori originali", "", "Ripristina"),
+            ], background, vec![
                 item("title", "", "EFFETTI", ""), switch("fxTransitions", "Animazioni", "Pulsanti e finestre si muovono con dolcezza"), switch("fxCoverColors", "Colori della canzone", "L'interfaccia prende i colori di quello che ascolti"),
                 choice("songColorSource", "Prendi i colori da", "", &["Copertina", "Video", "Colore scelto"], ["cover", "video", "custom"].iter().position(|value| *value == settings.text("songColorSource")).unwrap_or(0)), own("songColorCustom", "Colore scelto per le canzoni"),
                 switch("fxVisualizer", "Barre a ritmo", "Si muovono con la musica nella pagina della canzone"), switch("fxMicro", "Piccoli effetti", "Il cuore che esplode, la copertina che pulsa sui bassi"),
                 item("title", "", "LINGUA", ""), SettingItem { text: if settings.text("language") == "en" { "English" } else { "Italiano" }.into(), ..item("dropdown", "language", "Lingua", "Cambia subito, senza riavviare") },
-            ],
+            ]].concat(),
             1 => vec![
                 item("title", "", "ASCOLTO", ""), choice("crossfadeMs", "Passaggio tra le canzoni", "Una sfuma mentre l'altra comincia", &["No", "2 s", "4 s", "8 s", "12 s"], [0, 2000, 4000, 8000, 12000].iter().position(|value| *value == settings.int("crossfadeMs")).unwrap_or(0)),
                 switch("fxSongFade", "Dissolvenza all'inizio e alla fine", ""), button("equalizer", "Equalizzatore", "", "Apri"),
@@ -108,7 +118,7 @@ impl App {
     }
     fn setting_changed(self: &Rc<Self>, id: &str) {
         match id {
-            "accent" | "glow" | "base" | "fxTransitions" | "fxCoverColors" | "songColorSource" | "songColorCustom" => self.apply_colors(),
+            "accent" | "glow" | "base" | "background" | "backgroundLight" | "backgroundTwo" | "fxTransitions" | "fxCoverColors" | "songColorSource" | "songColorCustom" => self.apply_colors(),
             "fxSongFade" => self.apply_equalizer(),
             "musicDir" | "audioQuality" | "videoQuality" => self.downloads.set_options(self.download_options()),
             "audioCacheMb" => { self.trim_cache(self.settings.borrow().int("audioCacheMb") as u64); self.pages.cache_size.set(None); }
@@ -153,6 +163,7 @@ impl App {
         options.on_chosen(self.hook2(|app, id: SharedString, index: i32| {
             let index = index as usize;
             let value: serde_json::Value = match id.as_str() {
+                "background" => BACKGROUNDS[index].into(), "backgroundLight" => LIGHTS[index].into(),
                 "songColorSource" => ["cover", "video", "custom"][index].into(), "crossfadeMs" => [0, 2000, 4000, 8000, 12000][index].into(), "audioCacheMb" => CACHE[index].into(),
                 "audioQuality" => ["128", "192", "256", "320"][index].into(), "searchResults" => [15, 25, 40][index].into(), "videoQuality" => ["480", "720", "1080"][index].into(), "videoFps" => [0, 24, 30, 60][index].into(), _ => return };
             app.save_setting(&id, value);
@@ -183,7 +194,7 @@ impl App {
                 *self.pages.picking.borrow_mut() = (id.to_owned(), old.clone());
                 picker.set_hue(hsv.hue); picker.set_saturation(hsv.saturation); picker.set_light(hsv.value); picker.set_code(old.as_str().into()); picker.set_title(tr("Scegli un colore").into()); picker.set_open(true);
             }
-            "resetColors" => { for (key, value) in [("accent", ACCENTS[0]), ("glow", GLOWS[0]), ("base", BASES[0])] { self.save_setting(key, value); } self.setting_changed("accent"); }
+            "resetColors" => { for (key, value) in [("accent", ACCENTS[0]), ("glow", GLOWS[0]), ("base", BASES[0]), ("background", "glow"), ("backgroundLight", "low")] { self.save_setting(key, value); } self.save_setting("backgroundTwo", false); self.setting_changed("accent"); }
             "equalizer" => self.go("equalizer"),
             "clearCache" => self.confirm(&tr("Svuotare la memoria delle canzoni?"), &tr("Le canzoni restano nella libreria: la prossima volta ci metteranno qualche secondo in più a partire."), &tr("Svuota"), true, |app| { app.trim_cache(0); app.toast_tr("Memoria svuotata"); }),
             "musicDir" => { let dialog = rfd::FileDialog::new().set_parent(&self.ui.window().window_handle()).set_directory(self.download_options().music); self.background(move || dialog.pick_folder(), |app, folder| if let Some(folder) = folder { app.save_setting("musicDir", folder.to_string_lossy().into_owned()); app.setting_changed("musicDir"); }); }

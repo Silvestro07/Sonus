@@ -155,3 +155,14 @@ export global Finder { // looking for lyrics or for a video by hand
     in-out property <string> kind; in-out property <string> query; in property <[FoundItem]> items; in-out property <int> chosen: -1; in property <string> preview; in property <string> note; in property <bool> busy; in-out property <string> text;
     callback search(); callback choose(int); callback use(); callback close(); callback write();
 }
+export struct WebItem { title: string, artist: string, album: string, length: string, views: string, picture: image, state: int, note: string } // state: 0 new, 1 in the library, 2 to check, 3 working
+export struct WebSection { title: string, round: bool, tiles: [TileItem] }
+export struct QuickItem { title: string, detail: string, picture: image, icon: image, round: bool }
+export global Web {
+    in-out property <int> tab; in-out property <string> query; in property <bool> busy; in property <string> note; in property <int> hits;
+    in property <[WebItem]> items; in property <bool> has-header; in property <string> header-kind; in property <string> title; in property <string> detail; in property <image> picture; in property <bool> round; in property <string> import-text; in property <string> progress; in property <int> doubtful; in property <bool> sortable; in property <int> order; callback set-order(int);
+    in property <[WebSection]> sections; in property <[WebSection]> more; in property <bool> finding; in property <string> failure;
+    in-out property <length> scroll;
+    callback typed(); callback search(); callback set-tab(int); callback play(int); callback menu(int, length, length); callback add(int); callback download(int); callback check(int); callback play-all(bool); callback import(); callback tile(int, int); callback tile-menu(int, int, length, length); callback more-tile(int, int); callback refresh(); callback next-doubt();
+}
+export global Quick { in-out property <bool> open; in-out property <string> query; in property <[QuickItem]> items; in-out property <int> chosen; callback typed(); callback run(int); callback close(); }

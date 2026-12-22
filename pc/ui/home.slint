@@ -31,13 +31,13 @@ export component Chart inherits Rectangle {
     }
 }
 
-component Tile inherits Rectangle {
-    in property <TileItem> item; callback clicked(); callback menu(length, length);
+export component Tile inherits Rectangle {
+    in property <TileItem> item; in property <bool> round: false; callback clicked(); callback menu(length, length);
     width: 148px; height: 196px; border-radius: 18px; background: touch.has-hover ? Theme.hover : transparent;
     animate background { duration: Theme.quick; }
     VerticalLayout { padding: 9px; spacing: 8px;
-        Cover { width: 130px; height: 130px; radius: 15px; picture: root.item.picture;
-            if touch.has-hover : Rectangle { x: parent.width - 46px; y: parent.height - 46px; width: 38px; height: 38px; border-radius: 19px; background: Theme.accent; Icon { source: @image-url("icons/play.svg"); size: 19px; tint: Theme.on-accent; } } }
+        Cover { width: 130px; height: 130px; radius: root.round ? 65px : 15px; picture: root.item.picture; symbol: root.round ? @image-url("icons/user.svg") : @image-url("icons/music.svg");
+            if touch.has-hover && !root.round : Rectangle { x: parent.width - 46px; y: parent.height - 46px; width: 38px; height: 38px; border-radius: 19px; background: Theme.accent; Icon { source: @image-url("icons/play.svg"); size: 19px; tint: Theme.on-accent; } } }
         VerticalLayout { spacing: 1px; Label { text: root.item.title; font-size: 13px; font-weight: 600; } Small { text: root.item.subtitle; font-size: 11.5px; } }
     }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } pointer-event(event) => { if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) { root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } }

@@ -8,6 +8,8 @@ export global Theme {
     in property <color> tint: root.accent; // colour of the song that plays
     in property <color> light-a: root.accent; // the two lights behind the glass
     in property <color> light-b: root.glow;
+    in property <string> background: "glow"; // plain, glow, song
+    in property <float> strength: 0.35; // how bright the background is, 0-1
     out property <color> text: #F5F4FA;
     out property <color> sub: #F5F4FAA8;
     out property <color> muted: #F5F4FA66;

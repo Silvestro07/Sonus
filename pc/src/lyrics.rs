@@ -7,8 +7,15 @@ use std::sync::LazyLock;
 
 const API: &str = "https://lrclib.net/api";
 static STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[(\d+):(\d+(?:\.\d+)?)\]").unwrap());
-static EXTRA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s*[\(\[][^\)\]]*(feat|ft\.|official|video|audio|lyrics?|testo|remaster|hd|4k|taglio)[^\)\]]*[\)\]]").unwrap());
-static ENDING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s+-\s+(remaster(ed)?|live|radio edit).*$").unwrap());
+static NOISE: &str = r"official|officiel|oficial|ufficiale|offizielles|video ?clip|videoclip|clip|video|audio|lyrics?|letra|paroles|testo|visuali[sz]er|remaster(ed)?|remastering|m/v|mv|hd|hq|4k|8k|uhd|1080p|720p|60 ?fps|explicit|color ?coded|sub(titulado|titles|bed)?|karaoke|taglio|prod\.?|full song|free download|out now|premiere|vevo|with lyrics|high quality|upscaled";
+static GROUP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[\(\[\{【「〔（［][^\)\]\}】」〕）］]*[\)\]\}】」〕）］]").unwrap());
+static NOISY: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"(?i)\b(?:{NOISE}|feat|ft|featuring|con|with)\b")).unwrap());
+/// The same words at the end of the title, without brackets: "Song Official Music Video HD"
+static TAIL: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"(?i)(?:[\s\-–—|·:,/]+(?:{NOISE}|music|new|original|the|di|del|and|e|\+|&|w/|with|(?:19|20)\d\d))+\s*$")).unwrap());
+static GUEST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s+(?:feat\.?|ft\.?|featuring)\s.*$").unwrap());
+static ENDING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s+-\s+((\d{4}\s+)?remaster(ed)?|live|radio edit|single version|album version|from ).*$").unwrap());
+static CHANNEL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s*(?:-\s*topic|vevo|official( channel)?|oficial|ufficiale|tv|music|records?|channel|band)\s*$").unwrap());
+static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new("^(.*?)\\s*[\"“”«„](.+?)[\"“”»](.*)$").unwrap());
 static OTHERS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i),|&| feat\.? | ft\.? | x ").unwrap());
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -17,9 +24,57 @@ pub struct Lyrics { pub plain: String, pub synced: String }
 pub struct Candidate { pub title: String, pub artist: String, pub album: String, pub duration: f64, pub lyrics: Lyrics }
 
 fn encoded(text: &str) -> String { text.bytes().map(|byte| if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) { (byte as char).to_string() } else { format!("%{byte:02X}") }).collect() }
-pub fn clean_title(title: &str) -> String { ENDING.replace(&EXTRA.replace_all(title, ""), "").trim().to_owned() }
+pub fn clean_title(title: &str) -> String {
+    let title: String = title.chars().filter(|letter| !matches!(*letter as u32, 0x1F000..=0x1FAFF | 0x2600..=0x27BF | 0xFE0F | 0x200B..=0x200D)).collect();
+    let title = title.split(" #").next().unwrap_or("");
+    let title = GROUP.replace_all(title, |group: &regex::Captures| if NOISY.is_match(&group[0]) { String::new() } else { group[0].to_owned() });
+    let title = GUEST.replace(&ENDING.replace(&title, ""), "").trim().to_owned();
+    // A song may really be called "Video" or "Audio"
+    let short = TAIL.replace(&title, "").trim().to_owned();
+    if short.chars().any(char::is_alphanumeric) { short } else { title }
+}
+fn clean_channel(name: &str) -> String { let short = CHANNEL.replace(name, ""); let short = short.trim(); if short.is_empty() { name.trim().to_owned() } else { short.to_owned() } }
+fn words(text: &str) -> Vec<String> { text.to_lowercase().split(|letter: char| !letter.is_alphanumeric() && letter != '\'' && letter != '’').map(|word| word.replace(['\'', '’'], "")).filter(|word| !word.is_empty()).collect() }
+/// How a messy video title can be read, most likely first: (artist, title). Titles come as "Artist - Song (Official Video)", "Song - Artist",
+/// "Artist \"Song\" M/V", "Song | Artist | Channel", or with an uploader that has nothing to do with the song.
+pub fn guesses(title: &str, artist: &str) -> Vec<(String, String)> {
+    let (clean, channel) = (clean_title(title), clean_channel(&main_artist(artist)));
+    let mut list: Vec<(String, String)> = Vec::new();
+    let mut add = |artist: &str, title: &str| {
+        let bare = |text: &str| text.trim().trim_matches(['"', '“', '”', '-', '|', ' ', '·', ',']).trim().to_owned();
+        let pair = (bare(&clean_channel(&main_artist(artist))), bare(&clean_title(title)));
+        if !pair.1.is_empty() && !list.contains(&pair) && list.len() < 8 { list.push(pair); }
+    };
+    let parts: Vec<&str> = [" - ", " – ", " — ", " | ", " ~ ", " ・ ", " / ", ": ", " // "].iter().fold(vec![clean.as_str()], |parts, mark| parts.into_iter().flat_map(|part| part.split(mark)).collect()).into_iter().map(str::trim).filter(|part| part.chars().any(char::is_alphanumeric)).collect();
+    let known = parts.iter().position(|part| words(part) == words(&channel));
+    if parts.len() == 1 { add(&channel, &clean); }
+    match known { Some(place) if parts.len() > 1 => add(&channel, parts[if place == 0 { 1 } else { 0 }]), _ => {} }
+    if parts.len() > 1 { add(parts[0], parts[1]); add(parts[1], parts[0]); }
+    if let Some(found) = QUOTED.captures(&clean) { add(if found[1].trim().is_empty() { &channel } else { &found[1] }, &found[2]); }
+    if parts.len() > 2 { add(parts[0], parts[2]); add(parts[1], parts[2]); }
+    add(&channel, &GROUP.replace_all(&clean, ""));
+    add(&channel, &clean);
+    add("", &clean);
+    list
+}
+/// 0 = another song, 1 = everything fits. Words must appear in the title or in the channel, and the length must be near.
+fn likeness(found: &Candidate, title: &str, artist: &str, duration: f64) -> f64 {
+    let known = words(&format!("{title} {artist}"));
+    let joined = known.concat();
+    let share = |text: &str| { let wanted = words(text); if wanted.is_empty() { 0.0 } else { wanted.iter().filter(|word| known.contains(word)).count() as f64 / wanted.len() as f64 } };
+    let name = share(&GROUP.replace_all(&clean_title(&found.title), ""));
+    let singer = words(&main_artist(&found.artist)).concat();
+    let singer = if !singer.is_empty() && joined.contains(&singer) { 1.0 } else { share(&found.artist) };
+    let gap = if duration > 0.0 && found.duration > 0.0 { (found.duration - duration).abs() } else { 5.0 };
+    // How much of the cleaned title the song explains: "Hello" must not win for "Hello Goodbye"
+    let explained = { let all = words(&format!("{} {}", found.title, found.artist)); let wanted = words(&clean_title(title)); if wanted.is_empty() { 0.0 } else { wanted.iter().filter(|word| all.contains(word)).count() as f64 / wanted.len() as f64 } };
+    if name < 0.75 || (singer < 0.5 && (gap > 3.0 || explained < 0.6)) || gap > 45.0 { return 0.0; }
+    name * 0.35 + singer * 0.3 + explained * 0.2 + (1.0 - (gap / 20.0).min(1.0)) * 0.15
+}
+/// Times made for a recording of another length would be wrong: the words alone are still right.
+fn fitting(found: Candidate, duration: f64) -> Lyrics { let far = duration > 0.0 && found.duration > 0.0 && (found.duration - duration).abs() > 12.0; Lyrics { synced: if far { String::new() } else { found.lyrics.synced }, plain: found.lyrics.plain } }
 pub fn main_artist(artist: &str) -> String { OTHERS.split(artist).next().unwrap_or("").trim().to_owned() }
-pub fn default_query(title: &str, artist: &str) -> String { format!("{} {}", main_artist(artist), clean_title(title)).trim().to_owned() }
+pub fn default_query(title: &str, artist: &str) -> String { guesses(title, artist).into_iter().next().map(|(artist, title)| format!("{artist} {title}").trim().to_owned()).unwrap_or_default() }
 
 /// "Not there" is None; an error means that the service does not answer.
 fn ask(url: &str) -> Result<Option<Value>> {
@@ -45,30 +100,38 @@ fn pick(item: &Value) -> Option<Lyrics> {
 }
 
 pub fn fetch(title: &str, artist: &str, album: &str, duration: f64) -> Result<Option<Lyrics>> {
-    let first = lrclib(title, artist, album, duration);
+    let guesses = guesses(title, artist);
+    let first = lrclib(&guesses, title, artist, album, duration);
     if let Ok(Some(found)) = first { return Ok(Some(found)); }
-    let (title, artist) = (clean_title(title), main_artist(artist));
-    if !title.is_empty() && !artist.is_empty() && let Ok(Some(found)) = ask(&format!("https://api.lyrics.ovh/v1/{}/{}", encoded(&artist), encoded(&title))) {
-        let text = found["lyrics"].as_str().unwrap_or("");
-        let text = if text.starts_with("Paroles de la chanson") { text.split_once('\n').map_or("", |parts| parts.1) } else { text }.trim();
-        if !text.is_empty() { return Ok(Some(Lyrics { plain: text.replace("\r\n", "\n"), synced: String::new() })); }
+    for (artist, title) in guesses.iter().filter(|(artist, _)| !artist.is_empty()).take(3) {
+        if let Ok(Some(found)) = ask(&format!("https://api.lyrics.ovh/v1/{}/{}", encoded(artist), encoded(title))) {
+            let text = found["lyrics"].as_str().unwrap_or("");
+            let text = if text.starts_with("Paroles de la chanson") { text.split_once('\n').map_or("", |parts| parts.1) } else { text }.trim();
+            if !text.is_empty() { return Ok(Some(Lyrics { plain: text.replace("\r\n", "\n"), synced: String::new() })); }
+        }
     }
     first
 }
-fn lrclib(title: &str, artist: &str, album: &str, duration: f64) -> Result<Option<Lyrics>> {
-    let (title, artist) = (clean_title(title), main_artist(artist));
-    if !title.is_empty() && !artist.is_empty() {
-        let short = format!("{API}/get?track_name={}&artist_name={}", encoded(&title), encoded(&artist));
-        if !album.is_empty() || duration > 0.0 {
-            let mut full = short.clone();
-            if !album.is_empty() { full += &format!("&album_name={}", encoded(album)); }
-            if duration > 0.0 { full += &format!("&duration={}", duration.round() as i64); }
-            if let Some(found) = ask(&full)?.as_ref().and_then(pick) { return Ok(Some(found)); }
-        }
-        if let Some(found) = ask(&short)?.as_ref().and_then(pick) { return Ok(Some(found)); }
+fn lrclib(guesses: &[(String, String)], title: &str, artist: &str, album: &str, duration: f64) -> Result<Option<Lyrics>> {
+    // The exact song, when the first reading of the title is already right
+    if let Some((artist, title)) = guesses.first().filter(|(artist, _)| !artist.is_empty()) && duration > 0.0 {
+        let exact = format!("{API}/get?track_name={}&artist_name={}&duration={}", encoded(title), encoded(artist), duration.round() as i64);
+        if !album.is_empty() && let Some(found) = ask(&format!("{exact}&album_name={}", encoded(album)))?.as_ref().and_then(pick) { return Ok(Some(found)); }
+        if let Some(found) = ask(&exact)?.as_ref().and_then(pick) { return Ok(Some(found)); }
     }
-    let near = |candidate: &Candidate| duration <= 0.0 || candidate.duration <= 0.0 || (candidate.duration - duration).abs() <= 20.0;
-    Ok(search(&format!("{artist} {title}"), duration)?.into_iter().take(5).find(near).map(|candidate| candidate.lyrics))
+    let mut best: Option<(f64, Candidate)> = None;
+    let mut asked = Vec::new();
+    for (singer, name) in guesses {
+        let query = format!("{singer} {name}").trim().to_lowercase();
+        if asked.contains(&query) { continue; }
+        for candidate in search(&query, duration)? {
+            let points = likeness(&candidate, title, artist, duration) + if candidate.lyrics.synced.is_empty() { 0.0 } else { 0.04 };
+            if points >= 0.6 && best.as_ref().is_none_or(|best| points > best.0) { best = Some((points, candidate)); }
+        }
+        if best.as_ref().is_some_and(|best| best.0 > 0.9) { break; }
+        asked.push(query);
+    }
+    Ok(best.map(|(_, found)| fitting(found, duration)))
 }
 /// Songs with times first, then the ones with the closest length.
 pub fn search(query: &str, duration: f64) -> Result<Vec<Candidate>> {
@@ -133,10 +196,47 @@ mod tests {
         let removed = after_cuts(whole, &[json!({"startMs": 15000, "endMs": 25000, "mode": "remove"})]);
         assert_eq!(parse(&removed.synced).iter().map(|line| line.0).collect::<Vec<_>>(), [10_000, 20_000, 30_000]);
     }
+    /// Real, messy YouTube titles. Needs SONUS_TEST_HELPER (as the other tests that use the internet).
+    #[test]
+    fn finds_lyrics_of_messy_titles() {
+        if std::env::var_os("SONUS_TEST_HELPER").is_none() { eprintln!("SKIPPED: no SONUS_TEST_HELPER"); return; }
+        let list = [
+            ("Queen – Bohemian Rhapsody (Official Video Remastered)", "Queen Official", 360.0, "mama"),
+            ("a-ha - Take On Me (Official Video) [4K]", "a-ha", 244.0, "take on me"),
+            ("Eminem - Lose Yourself [HD]", "msvogue23", 324.0, "palms are sweaty"),
+            ("PSY - GANGNAM STYLE(강남스타일) M/V", "officialpsy", 253.0, "강남"),
+            ("Måneskin - ZITTI E BUONI (Official Video – Sanremo 2021)", "ManeskinVEVO", 197.0, "buonasera"),
+            ("Luis Fonsi - Despacito ft. Daddy Yankee", "LuisFonsiVEVO", 282.0, "despacito"),
+            ("Linkin Park - In The End [Official HD Music Video]", "Linkin Park", 219.0, "in the end"),
+            ("The Weeknd - Blinding Lights (Lyrics)", "7clouds", 201.0, "blinded"),
+            ("LEAVE THE DOOR OPEN | Bruno Mars, Anderson .Paak, Silk Sonic | Official Video HD", "Some Fan Channel", 242.0, "door open"),
+            ("BLACKPINK - ‘Kill This Love’ M/V", "BLACKPINK", 194.0, "kill this love"),
+            ("Toto Cutugno - L'Italiano (con testo) HQ audio", "musica italiana 80", 240.0, "lasciatemi cantare"),
+            ("Darude - Sandstorm", "Ultra Music", 233.0, ""),
+        ];
+        let results: Vec<_> = std::thread::scope(|scope| list.iter().collect::<Vec<_>>().chunks(3).map(|part| { let part = part.to_vec(); scope.spawn(move || part.into_iter().map(|(title, artist, duration, words)| { let found = fetch(title, artist, "", *duration); (*title, *words, found) }).collect::<Vec<_>>()) }).collect::<Vec<_>>().into_iter().flat_map(|thread| thread.join().unwrap()).collect());
+        let mut wrong = 0;
+        for (title, words, found) in results {
+            let found = found.unwrap();
+            let text = found.as_ref().map(|found| found.plain.to_lowercase()).unwrap_or_default();
+            let good = text.contains(words);
+            eprintln!("{} {title}: {} letters, timed {}, {:?}", if good { "ok   " } else { "WRONG" }, text.len(), found.is_some_and(|found| !found.synced.is_empty()), text.chars().take(50).collect::<String>());
+            wrong += !good as i32;
+        }
+        assert!(wrong <= 1, "{wrong} wrong");
+    }
     #[test]
     fn titles_are_cleaned_for_the_search() {
         assert_eq!(default_query("Canzone (Official Video) [HD]", "Tizio, Caio"), "Tizio Canzone");
         assert_eq!(default_query("Canzone - Remastered 2011", "Tizio feat. Caio"), "Tizio Canzone");
+        let first = |title: &str, artist: &str| guesses(title, artist)[0].clone();
+        let pair = |artist: &str, title: &str| (artist.to_owned(), title.to_owned());
+        assert_eq!(first("Tizio - Bella Canzone (Official Music Video) [4K Remastered]", "TizioVEVO"), pair("Tizio", "Bella Canzone"));
+        assert_eq!(first("Bella Canzone", "Tizio - Topic"), pair("Tizio", "Bella Canzone"));
+        assert_eq!(first("TIZIO | BELLA CANZONE | Official Video HD 2019 🔥 #pop #hit", "Etichetta Records"), pair("TIZIO", "BELLA CANZONE"));
+        assert_eq!(first("Bella Canzone - Tizio (Lyrics)", "Tizio"), pair("Tizio", "Bella Canzone"));
+        assert!(guesses("Tizio 티지오 'Bella' \"Canzone\" M/V", "LABEL").contains(&pair("Tizio 티지오 'Bella'", "Canzone")));
+        assert_eq!(first("Video", "Tizio"), pair("Tizio", "Video"));
         assert_eq!(typed("ciao\nmondo"), Lyrics { plain: "ciao\nmondo".into(), synced: String::new() });
     }
 }

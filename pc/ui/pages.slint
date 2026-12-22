@@ -29,8 +29,8 @@ export component DownloadsPage inherits VerticalLayout {
                 if job.active : VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/close.svg"); tip: @tr("Annulla"); clicked => { Jobs.cancel(job.id); } } } } } } } }
 }
 
-component Number inherits Card { in property <string> title; in property <string> value; horizontal-stretch: 1; preferred-width: 100px;
-    VerticalLayout { padding: 18px; alignment: center; spacing: 4px; Caps { text: root.title; } Text { text: root.value; font-size: 25px; font-weight: 730; color: Theme.text; overflow: elide; } } }
+component Number inherits Card { in property <string> title; in property <string> value; horizontal-stretch: 1; preferred-width: 100px; min-width: 60px;
+    VerticalLayout { padding: 18px; alignment: center; spacing: 4px; Caps { text: root.title; } Text { text: root.value; font-size: 21px; font-weight: 730; color: Theme.text; overflow: elide; } } }
 
 component Ranking inherits Card { in property <string> title; in property <string> note; in property <bool> round;
     callback clicked(int); horizontal-stretch: 1; preferred-width: 200px;

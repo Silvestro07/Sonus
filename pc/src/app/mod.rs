@@ -1,5 +1,5 @@
 //! The running app: everything the interface shows and does goes through `App`, on the UI thread.
-pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod text;
+pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod text; pub mod web;
 
 use crate::{Dialog, MainWindow, Nav, Player, Popup};
 use pictures::Pictures;
@@ -14,7 +14,7 @@ pub struct App {
     pub db: RefCell<Database>, pub settings: RefCell<Settings>,
     pub engine: RefCell<Engine>, pub queue: RefCell<Queue>, pub loader: Arc<Loader>, pub youtube: Arc<YouTube>, pub downloads: Downloads,
     pub pictures: Rc<Pictures>, pub rows: Rc<Rows>, pub queue_rows: Rc<Rows>,
-    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State,
+    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State,
     menu_actions: RefCell<Vec<Option<menu::Action>>>, menu_place: Cell<(f32, f32)>, toast_timer: Timer,
     dialog_accept: RefCell<Option<dialogs::Accept>>, dialog_picture: RefCell<Option<Option<String>>>,
     history: RefCell<Vec<String>>, tick: Timer,
@@ -40,7 +40,7 @@ impl App {
 
     pub fn pick_file(&self, name: &str, extensions: &[&str], done: impl FnOnce(&Rc<App>, PathBuf) + Send + 'static) {
         let extensions: Vec<String> = extensions.iter().map(|text| (*text).to_owned()).collect();
-        let name = name.to_owned();
+        let name = tr(name);
         let window = self.ui.window().window_handle();
         let dialog = rfd::FileDialog::new().set_parent(&window).add_filter(name, &extensions);
         self.background(move || dialog.pick_file(), |app, path| if let Some(path) = path { done(app, path); });
@@ -54,6 +54,7 @@ impl App {
     pub fn download_options(&self) -> Options { options(&self.paths, &self.settings.borrow(), &self.runtime) }
 
     pub fn go(self: &Rc<Self>, page: &str) {
+        if page == "quick" { return self.open_quick(); }
         let nav = self.ui.global::<Nav>();
         let old = nav.get_page().to_string();
         if old != page || page == "playlist" || page == "artist" {
@@ -73,6 +74,7 @@ impl App {
         self.focus();
     }
     pub fn back(self: &Rc<Self>) {
+        if self.web_back() { return; }
         let Some(page) = self.history.borrow_mut().pop() else { return };
         self.ui.global::<Nav>().set_can_go_back(!self.history.borrow().is_empty());
         match page.strip_prefix("playlist:").and_then(|id| id.parse().ok()) { Some(id) => { self.list.playlist.set(id); self.show("playlist"); self.ui.global::<Nav>().set_playlist(id as i32); } None => self.show(&page) }
@@ -83,6 +85,9 @@ impl App {
         match self.page().as_str() {
             "home" => self.refresh_home(),
             "library" | "favorites" | "recent" | "playlist" | "artist" => self.refresh_list(fresh),
+            "search" => { self.refresh_list(fresh); self.refresh_web(); }
+            "web" => self.refresh_web(),
+            "discover" => self.refresh_discover(false),
             "stats" => self.refresh_stats(),
             "downloads" => self.refresh_jobs(),
             "settings" => self.refresh_settings(),
@@ -121,7 +126,7 @@ impl App {
         // Ctrl+letter arrives as a control character on some keyboards
         let letter = match letter.chars().next() { Some(control @ '\u{1}'..='\u{1a}') if control != '\t' && control != '\n' => ((control as u8 + b'a' - 1) as char).to_string(), _ => letter };
         match (control, letter.as_str()) {
-            (true, "f") => self.go("search"), (true, "l") => self.go("library"), (true, "n") => self.new_playlist(Vec::new()), (true, "i") => self.import_files(None),
+            (true, "k") => self.open_quick(), (true, "f") => self.go("search"), (true, "l") => self.go("library"), (true, "n") => self.new_playlist(Vec::new()), (true, "i") => self.import_files(None),
             (true, "a") if self.is_list() => self.select_all(),
             (false, " ") => self.toggle(), (false, "m") => self.toggle_mute(), (false, "s") => self.toggle_shuffle(), (false, "r") => self.cycle_repeat(), (false, "l") => self.toggle_favorite(), (false, "q") => self.toggle_panel(Some(0)), (false, "e") => self.go("equalizer"), (false, "t") => if self.page() == "nowplaying" { self.back() } else { self.go("nowplaying") }, (false, "v") => self.cycle_backdrop(), (false, "f") if self.page() == "nowplaying" => self.toggle_fullscreen(), (false, "[") => self.set_point(false), (false, "]") => self.set_point(true),
             _ if is(Key::Delete) && self.is_list() => self.delete_songs(self.rows.chosen().into_iter().map(|row| row.song).collect()),
@@ -149,6 +154,7 @@ impl App {
         self.bind_sound();
         self.bind_pages();
         self.bind_stage();
+        self.bind_web();
         self.ui.global::<crate::Songs>().set_items(ModelRc::from(self.rows.clone()));
         self.ui.global::<crate::Queue>().set_items(ModelRc::from(self.queue_rows.clone()));
     }
@@ -185,7 +191,10 @@ impl App {
     pub fn apply_colors(&self) {
         let theme = self.ui.global::<crate::Theme>();
         let settings = self.settings.borrow();
-        if let Some(color) = color(settings.text("accent")) { theme.set_accent(color); }
+        // A black main colour would hide buttons and bars: what is drawn never gets that dark
+        if let Some(color) = color(settings.text("accent")) { let hsv = color.to_hsva(); theme.set_accent(if hsv.value < 0.5 { slint::Color::from_hsva(hsv.hue, hsv.saturation, 0.5, 1.0) } else { color }); }
+        theme.set_background(settings.text("background").into());
+        theme.set_strength(match settings.text("backgroundLight") { "high" => 1.0, "medium" => 0.65, _ => 0.35 });
         if let Some(color) = color(settings.text("glow")) { theme.set_glow(color); }
         if let Some(color) = color(settings.text("base")) { theme.set_base(color); }
         theme.set_motion(settings.bool("fxTransitions"));
@@ -229,13 +238,14 @@ pub fn run() -> anyhow::Result<()> {
     let app = Rc::new(App {
         rows: Rows::new(pictures.clone(), false), queue_rows: Rows::new(pictures.clone(), true), pictures, ui, paths, runtime,
         db: RefCell::new(db), settings: RefCell::new(settings), engine: RefCell::new(Engine::new()), queue: RefCell::default(), loader, youtube, downloads,
-        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(),
+        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(),
         menu_actions: RefCell::default(), menu_place: Cell::default(), toast_timer: Timer::default(), dialog_accept: RefCell::default(), dialog_picture: RefCell::default(),
         history: RefCell::default(), tick: Timer::default(),
     });
     APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
     app.bind();
     app.apply_colors();
+    if app.settings.borrow().int("lyricsSearch") < 2 { let done = app.db.borrow().forget_missing_lyrics(); app.checked(done); app.save_setting("lyricsSearch", 2); }
     app.restore_session();
     app.refresh_playlists();
     app.refresh_page(true);
@@ -280,6 +290,11 @@ fn debug_script(app: &Rc<App>) {
                 }
                 "type" => for letter in value.chars() { let text: slint::SharedString = letter.into(); app.ui.window().dispatch_event(WindowEvent::KeyPressed { text: text.clone() }); app.ui.window().dispatch_event(WindowEvent::KeyReleased { text }); },
                 "state" => { let player = app.ui.global::<Player>(); eprintln!("STATE page={} song={} time={} playing={} loading={} rows={} queue={} toast={}", app.page(), player.get_title(), player.get_time(), player.get_playing(), player.get_loading(), slint::Model::row_count(&*app.rows), app.queue.borrow().items.len(), app.ui.global::<Popup>().get_toast()); }
+                "web" => eprintln!("WEB {}", app.debug_web()),
+                "search" => app.search_for(&value),
+                "import" => app.ui.global::<crate::Web>().invoke_import(),
+                "tile" => app.ui.global::<crate::Web>().invoke_tile(point.x as i32, point.y as i32),
+                "quick" => { app.open_quick(); app.ui.global::<crate::Quick>().set_query(value.as_str().into()); app.ui.global::<crate::Quick>().invoke_typed(); }
                 "stage" => eprintln!("STAGE {}", app.debug_stage()),
                 "mode" => app.set_stage_mode(point.x as i32),
                 "full" => app.toggle_fullscreen(),

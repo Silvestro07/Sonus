@@ -4,10 +4,12 @@ Reads one JSON request per line on stdin, writes one JSON answer per line on std
   {"id": 1, "op": "resolve", "target": "https://... or ytsearch1:..."}
   {"id": 2, "op": "search", "query": "...", "limit": 25}
   {"id": 3, "op": "download", "target": "...", "folder": "...", "format": "...", "name": "..."}
+  {"id": 4, "op": "spotify", "url": "..."}
 Usage: python -I sonus_youtube.py <engine folder with the wheels> <deno.exe> <cache folder>
 """
 import concurrent.futures
 import glob
+import html
 import json
 import os
 import re
@@ -21,7 +23,9 @@ engineDir, denoPath, cacheDir = sys.argv[1:4]
 
 def newestWheels():
     best = {}
-    for path in glob.glob(os.path.join(engineDir, "*.whl")):
+    # The updated packages in the user's folder and the ones that came with the app: the newest of each wins
+    bundled = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine")
+    for path in glob.glob(os.path.join(engineDir, "*.whl")) + glob.glob(os.path.join(bundled, "*.whl")):
         name, version = os.path.basename(path).split("-")[:2]
         key = tuple(int(part) for part in re.findall(r"\d+", version))
         if name not in best or key > best[name][0]:
@@ -244,7 +248,9 @@ def entryOf(item):
 def search(request):
     query = request["query"].strip()
     isUrl = re.match(r"https?://", query, re.IGNORECASE) is not None
-    with yt_dlp.YoutubeDL(options(extract_flat="in_playlist", noplaylist=False)) as youtube:
+    # A mix made by YouTube never ends
+    endless = {"playlistend": int(request.get("limit") or 25)} if "list=RD" in query else {}
+    with yt_dlp.YoutubeDL(options(extract_flat="in_playlist", noplaylist=False, **endless)) as youtube:
         info = youtube.extract_info(query if isUrl else f"ytsearch{int(request.get('limit') or 25)}:{query}", download=False)
     if info.get("entries") is None:
         return {"playlist": None, "entries": [entryOf(info)]}
@@ -268,7 +274,40 @@ def download(request):
             "duration": float(info.get("duration") or 0), "videoId": info.get("id") or ""}
 
 
-OPERATIONS = {"resolve": resolve, "search": search, "download": download, "version": lambda request: {"version": yt_dlp.version.__version__}}
+def spotify(request):
+    """A public playlist, album or song: names, lengths and covers. The package is loaded only when needed."""
+    from spotify_scraper import SpotifyClient, urls
+    kind, _ = urls.parse(request["url"].strip())
+
+    def image(images):
+        best = sorted(images or (), key=lambda item: item.width or 0, reverse=True)
+        return best[0].url if best else None
+
+    def track(item, albumName="", albumImage=None):
+        artists = [artist.name for artist in (item.artists or ()) if artist.name]
+        return {"id": item.id or "", "title": item.name or "", "artist": ", ".join(artists), "main_artist": artists[0] if artists else "",
+                "album": (item.album.name if item.album else None) or albumName, "duration": (item.duration_ms or 0) / 1000,
+                "image": image(item.images) or (image(item.album.images) if item.album else None) or albumImage}
+
+    with SpotifyClient(timeout=20.0) as client:
+        if kind == "playlist":
+            found = client.get_playlist(request["url"], max_tracks=None)
+            tracks = [track(item.track) for item in found.tracks if item.track is not None]
+            detail = html.unescape(found.description or "")
+        elif kind == "album":
+            found = client.get_album(request["url"])
+            tracks = [track(item, found.name, image(found.images)) for item in found.tracks]
+            detail = ", ".join(artist.name for artist in found.artists)
+        elif kind == "track":
+            found = client.get_track(request["url"])
+            tracks, detail = [track(found)], ""
+        else:
+            raise RuntimeError("Link non supportato: usa il link di una playlist, di un album o di un brano")
+        return {"kind": kind, "name": found.name or "", "detail": detail, "image": tracks[0]["image"] if kind == "track" else image(found.images),
+                "tracks": [item for item in tracks if item["title"]]}
+
+
+OPERATIONS = {"resolve": resolve, "search": search, "download": download, "spotify": spotify, "version": lambda request: {"version": yt_dlp.version.__version__}}
 
 
 def handle(request):

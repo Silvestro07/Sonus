@@ -256,9 +256,12 @@ impl App {
     pub fn song_colors(&self) {
         let (theme, settings, state) = (self.ui.global::<crate::Theme>(), self.settings.borrow(), &self.stage_state);
         let chosen = match settings.text("songColorSource") { "custom" => super::color(settings.text("songColorCustom")), "video" => state.video_tint.get().or(state.cover_tint.get()), _ => state.cover_tint.get() };
-        let (accent, glow) = (theme.get_accent(), theme.get_glow());
+        let accent = theme.get_accent();
+        let two = settings.bool("backgroundTwo");
+        let glow = if two { theme.get_glow() } else { accent };
+        let lights = settings.text("background") == "song";
         match chosen.filter(|_| settings.bool("fxCoverColors")) {
-            Some(color) => { let hsv = color.to_hsva(); theme.set_tint(color); theme.set_light_a(color); theme.set_light_b(Color::from_hsva((hsv.hue + 34.0) % 360.0, hsv.saturation * 0.9, hsv.value, 1.0).mix(&glow, 0.55)); }
+            Some(color) => { let hsv = color.to_hsva(); theme.set_tint(color); theme.set_light_a(if lights { color } else { accent }); theme.set_light_b(if !lights { glow } else if two { Color::from_hsva((hsv.hue + 34.0) % 360.0, hsv.saturation * 0.9, hsv.value, 1.0).mix(&glow, 0.55) } else { color }); }
             None => { theme.set_tint(accent); theme.set_light_a(accent); theme.set_light_b(glow); }
         }
     }
@@ -372,24 +375,28 @@ impl App {
                     Ok(found) => {
                         finder.set_note(if found.entries.is_empty() { tr("Nessun risultato") } else { String::new() }.into());
                         app.finder_items(found.entries.iter().map(|item| FoundItem { title: item.title.as_str().into(), detail: item.channel.as_str().into(), note: clock(item.duration).into(), picture: Default::default() }).collect());
-                        for (index, item) in found.entries.iter().enumerate() {
-                            let (id, picture) = (item.id.clone(), item.id.clone());
-                            app.background(move || web_picture(&format!("https://i.ytimg.com/vi/{picture}/mqdefault.jpg")), move |app, buffer| {
-                                let items = app.ui.global::<Finder>().get_items();
-                                if app.stage_state.videos.borrow().get(index).is_some_and(|item| item.id == id) && let (Some(buffer), Some(mut item)) = (buffer, items.row_data(index)) { item.picture = Image::from_rgba8(buffer); items.set_row_data(index, item); }
-                            });
-                        }
-                        *app.stage_state.videos.borrow_mut() = found.entries;
+                        app.finder_pictures(&found.entries);
                     }
                     Err(error) => failed(app, error),
                 }
             });
         }
     }
+    pub fn finder_pictures(&self, found: &[Found]) {
+        *self.stage_state.videos.borrow_mut() = found.to_vec();
+        for (index, item) in found.iter().enumerate() {
+            let (id, picture) = (item.id.clone(), item.id.clone());
+            self.background(move || web_picture(&format!("https://i.ytimg.com/vi/{picture}/mqdefault.jpg")), move |app, buffer| {
+                let items = app.ui.global::<Finder>().get_items();
+                if app.stage_state.videos.borrow().get(index).is_some_and(|item| item.id == id) && let (Some(buffer), Some(mut item)) = (buffer, items.row_data(index)) { item.picture = Image::from_rgba8(buffer); items.set_row_data(index, item); }
+            });
+        }
+    }
     fn finder_use(self: &Rc<Self>) {
         let finder = self.ui.global::<Finder>();
-        let Some(song) = self.stage_state.target.borrow().clone() else { return };
         let (kind, index) = (finder.get_kind().to_string(), finder.get_chosen());
+        if kind == "match" { let found = self.stage_state.videos.borrow().get(index.max(0) as usize).filter(|_| index >= 0).cloned(); if let Some(found) = found { finder.set_kind(Default::default()); self.focus(); self.match_chosen(&found); } return; }
+        let Some(song) = self.stage_state.target.borrow().clone() else { return };
         if kind != "write" && index < 0 { return; }
         finder.set_kind(Default::default());
         self.focus();
@@ -459,7 +466,7 @@ impl App {
         let (stage, finder) = (self.stage(), self.ui.global::<Finder>());
         { let settings = self.settings.borrow();
             stage.set_mode(match settings.text("nowPlayingMode") { "video" => 1, "both" => 2, _ => 0 });
-            stage.set_backdrop_mode(match settings.text("ambientMode") { "background" => 1, "fullscreen" => 2, "off" => 0, _ => settings.bool("ambientVideo") as i32 });
+            stage.set_backdrop_mode(match settings.text("ambientMode") { "background" => 1, "fullscreen" => 2, "off" => 0, _ => 0 });
             stage.set_bars(settings.bool("fxVisualizer")); }
         stage.on_set_mode(self.hook1(|app, mode| app.set_stage_mode(mode)));
         stage.on_set_backdrop(self.hook1(|app, mode| app.set_backdrop(mode)));

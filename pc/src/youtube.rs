@@ -155,6 +155,8 @@ impl YouTube {
     pub fn search(&self, query: &str, limit: i64) -> Result<SearchResult> {
         self.answer(&self.ask(json!({"op": "search", "query": query, "limit": limit}))?, Duration::from_secs(90), &mut |_| ())
     }
+    /// A public Spotify playlist, album or song.
+    pub fn spotify(&self, url: &str) -> Result<crate::web::Playlist> { self.answer(&self.ask(json!({"op": "spotify", "url": url}))?, Duration::from_secs(120), &mut |_| ()) }
     pub fn download(&self, target: &str, folder: &std::path::Path, name: &str, format: Option<&str>, mut progress: impl FnMut(f64)) -> Result<Downloaded> {
         self.answer(&self.ask(json!({"op": "download", "target": target, "folder": folder, "name": name, "format": format}))?, Duration::from_secs(600), &mut progress)
     }

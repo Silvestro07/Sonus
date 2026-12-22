@@ -38,7 +38,7 @@ fn defaults() -> Map<String, Value> {
     let value = json!({
         "volume": 70, "muted": false, "repeatMode": 0, "shuffle": false, "playbackRate": 1.0,
         "musicDir": null, "audioQuality": "192", "copyImported": false,
-        "lastSongId": null, "lastPosition": 0, "lastQueue": [], "searchResults": 25,
+        "lastSongId": null, "lastPosition": 0, "lastQueue": [], "searchResults": 25, "searchOrder": "views",
         "windowGeometry": null, "rightPanelVisible": false,
         "eqEnabled": false, "eqGains": null, "eqPreamp": 0.0, "eqBalance": 0, "eqPreset": "Piatto", "eqCustomPresets": {},
         "autoVideo": true, "autoLyrics": true, "videoQuality": "720", "nowPlayingMode": "lyrics",
@@ -50,7 +50,7 @@ fn defaults() -> Map<String, Value> {
         "fxVisualizer": true, "fxMicro": true, "fxSongFade": true, "themeColors": {},
         "roomDelayMs": 0, "roomPreciseSync": false, "effects": {}, "videoFps": 0,
         // new in 2.0
-        "language": "it", "accent": "#9B87F5", "glow": "#4C6FFF", "base": "#07070D", "profileName": "", "crossfadeMs": 0, "audioCacheMb": 2048, "recentRooms": []
+        "language": "it", "accent": "#9B87F5", "glow": "#4C6FFF", "base": "#07070D", "background": "glow", "backgroundLight": "low", "backgroundTwo": false, "profileName": "", "crossfadeMs": 0, "audioCacheMb": 2048, "recentRooms": []
     });
     match value { Value::Object(map) => map, _ => unreachable!() }
 }
@@ -103,6 +103,13 @@ impl Settings {
         self.dirty = false;
         Ok(())
     }
+}
+
+/// The old file stays until the new one is complete.
+pub fn write_whole(path: &Path, data: &[u8]) -> Result<()> {
+    let temporary = path.with_extension("tmp");
+    std::fs::write(&temporary, data)?;
+    Ok(std::fs::rename(&temporary, path)?)
 }
 
 #[cfg(test)]
