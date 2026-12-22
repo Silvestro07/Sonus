@@ -1,0 +1,12 @@
+name = "sonus-accounts"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sonus-accounts"
+database_id = "" # filled in when the database is created
+
+[triggers]
+crons = ["17 4 * * *"]
