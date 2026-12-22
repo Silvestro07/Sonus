@@ -1526,3 +1526,429 @@ msgstr "Sonus update"
 
 msgid "Crea un'app su discord.com/developers e incolla qui il suo ID"
 msgstr "Create an app on discord.com/developers and paste its ID here"
+
+msgid "COME TI VEDONO GLI ALTRI"
+msgstr "HOW OTHERS SEE YOU"
+
+msgid "Tu"
+msgstr "You"
+
+msgid "Versione vecchia di Sonus"
+msgstr "Old version of Sonus"
+
+msgid "Sincronizza voci, per cantare insieme"
+msgstr "Sync voices, to sing together"
+
+msgid "Rendi host"
+msgstr "Make host"
+
+msgid "Rimuovi dalla stanza"
+msgstr "Remove from the room"
+
+msgid "PROPONE UNA CANZONE"
+msgstr "SUGGESTS A SONG"
+
+msgid "Ascolta insieme"
+msgstr "Listen together"
+
+msgid "La stessa canzone nello stesso momento, anche da città diverse. Chiunque nella stanza può scegliere, votare e scrivere."
+msgstr "The same song at the same moment, even from different cities. Anyone in the room can choose, vote and write."
+
+msgid "Crea una stanza"
+msgstr "Create a room"
+
+msgid "Nome della stanza (facoltativo)"
+msgstr "Room name (optional)"
+
+msgid "Crea e copia il link"
+msgstr "Create and copy the link"
+
+msgid "Entra con un codice"
+msgstr "Join with a code"
+
+msgid "Entra"
+msgstr "Join"
+
+msgid "Va bene anche il codice di una playlist condivisa"
+msgstr "The code of a shared playlist works too"
+
+msgid "STANZE RECENTI"
+msgstr "RECENT ROOMS"
+
+msgid "Cambia nome"
+msgstr "Rename"
+
+msgid "Connesso"
+msgstr "Connected"
+
+msgid "Connessione in corso..."
+msgstr "Connecting..."
+
+msgid "Copia link"
+msgstr "Copy link"
+
+msgid "Copia codice"
+msgstr "Copy code"
+
+msgid "NELLA STANZA"
+msgstr "IN THE ROOM"
+
+msgid "Decide solo l'host"
+msgstr "Only the host decides"
+
+msgid "Gli altri possono proporre canzoni e votare"
+msgstr "The others can suggest songs and vote"
+
+msgid "Prima le più votate"
+msgstr "Most voted first"
+
+msgid "La coda segue i voti"
+msgstr "The queue follows the votes"
+
+msgid "Riammetti chi hai rimosso ({})"
+msgstr "Let removed people back in ({})"
+
+msgid "Il tuo ritardo"
+msgstr "Your delay"
+
+msgid "Vale solo per te: se in chiamata senti gli altri in ritardo, aumentalo finché la musica combacia. Per cantare insieme usa Sincronizza voci accanto al nome."
+msgstr "Only for you: if you hear the others late on a call, raise it until the music matches. To sing together, use Sync voices next to a name."
+
+msgid "Sincronizzazione precisa"
+msgstr "Precise sync"
+
+msgid "Entro 0,12 s invece di 0,7 s: qualche piccolo salto in più"
+msgstr "Within 0.12 s instead of 0.7 s: a few more small jumps"
+
+msgid "Copia diagnostica"
+msgstr "Copy diagnostics"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Prossime canzoni"
+msgstr "Coming up"
+
+msgid "Vota per saltare"
+msgstr "Vote to skip"
+
+msgid "Scrivi il primo messaggio"
+msgstr "Write the first message"
+
+msgid "Scrivi alla stanza"
+msgstr "Write to the room"
+
+msgid "Invia"
+msgstr "Send"
+
+msgid "Nessuna canzone in coda"
+msgstr "No songs in the queue"
+
+msgid "Sincronizza voci"
+msgstr "Sync voices"
+
+msgid "Parte {} di 3"
+msgstr "Part {} of 3"
+
+msgid "inizia tra {}"
+msgstr "starts in {}"
+
+msgid "Tocca a ogni colpo che senti nelle cuffie."
+msgstr "Tap on every beat you hear in your headphones."
+
+msgid "Di' \"ta\" a voce alta a ogni colpo: {} ti sta ascoltando."
+msgstr "Say \"ta\" out loud on every beat: {} is listening to you."
+
+msgid "Ora parla {}: tocca ogni volta che lo senti dire \"ta\" nella chiamata."
+msgstr "Now {} speaks: tap every time you hear \"ta\" on the call."
+
+msgid "Parla"
+msgstr "Speak"
+
+msgid "Tocca qui o premi Spazio"
+msgstr "Tap here or press Space"
+
+msgid "Aspetto la misura di {}..."
+msgstr "Waiting for {}'s result..."
+
+msgid "Una voce impiega tempo in entrambe le direzioni: scegli chi deve sentire a tempo."
+msgstr "A voice takes time in both directions: choose who should hear in time."
+
+msgid "Io sento {} a tempo"
+msgstr "I hear {} in time"
+
+msgid "{} sente me a tempo"
+msgstr "{} hears me in time"
+
+msgid "Metà e metà"
+msgstr "Half and half"
+
+msgid "Smetti di condividere"
+msgstr "Stop sharing"
+
+msgid "Stanza di {}"
+msgstr "{}'s room"
+
+msgid "Sei fuori dalla stanza"
+msgstr "You are out of the room"
+
+msgid "L'host ti ha rimosso da questa stanza."
+msgstr "The host removed you from this room."
+
+msgid "Ho capito"
+msgstr "Got it"
+
+msgid "Qualcuno"
+msgstr "Someone"
+
+msgid "{} ha messo \"{}\""
+msgstr "{} put on \"{}\""
+
+msgid "{} ha ripreso"
+msgstr "{} resumed"
+
+msgid "{} ha messo in pausa"
+msgstr "{} paused"
+
+msgid "Senza titolo"
+msgstr "Untitled"
+
+msgid "Non riesco a riprodurre \"{}\": riprovo da solo"
+msgstr "I can't play \"{}\": I'll keep trying"
+
+msgid "{} è uscito dalla stanza"
+msgstr "{} left the room"
+
+msgid "Ospite"
+msgstr "Guest"
+
+msgid "{} è entrato nella stanza"
+msgstr "{} joined the room"
+
+msgid "Canzone saltata: ha votato più di metà della stanza"
+msgstr "Song skipped: more than half of the room voted"
+
+msgid "La scheda audio non è disponibile"
+msgstr "The sound card is not available"
+
+msgid "Voci sincronizzate: il tuo ritardo ora è {} s"
+msgstr "Voices synced: your delay is now {} s"
+
+msgid "Voci sincronizzate: per te nessun ritardo"
+msgstr "Voices synced: no delay for you"
+
+msgid "{} vuole sincronizzare le voci"
+msgstr "{} wants to sync voices"
+
+msgid "{} ha annullato la sincronizzazione delle voci"
+msgstr "{} cancelled the voice sync"
+
+msgid "Tu lo senti a {} ms, lui a {} ms"
+msgstr "You hear them at {} ms, they hear you at {} ms"
+
+msgid "Pochi tocchi: tocca a ogni colpo che senti"
+msgstr "Too few taps: tap on every beat you hear"
+
+msgid "Tocchi troppo irregolari: prova a tenere il ritmo"
+msgstr "Taps too uneven: try to keep the rhythm"
+
+msgid "Stanza"
+msgstr "Room"
+
+msgid "Nessuno"
+msgstr "None"
+
+msgid "Nome della stanza"
+msgstr "Room name"
+
+msgid "Rimuovere {}?"
+msgstr "Remove {}?"
+
+msgid "Uscirà dalla stanza e non potrà rientrare finché non lo riammetti."
+msgstr "They will leave the room and can't come back until you let them in."
+
+msgid "Rimuovi"
+msgstr "Remove"
+
+msgid "Playlist condivisa"
+msgstr "Shared playlist"
+
+msgid "Il link è già copiato: mandalo ai tuoi amici. Chi lo apre, o incolla il codice in Stanze, riceve la playlist. Le modifiche di tutti si sincronizzano da sole."
+msgstr "The link is already copied: send it to your friends. Whoever opens it, or pastes the code in Rooms, gets the playlist. Everybody's changes sync by themselves."
+
+msgid "Smettere di condividere?"
+msgstr "Stop sharing?"
+
+msgid "La playlist resta com'è, ma le modifiche degli altri non arriveranno più."
+msgstr "The playlist stays as it is, but the others' changes will no longer arrive."
+
+msgid "Smetti"
+msgstr "Stop"
+
+msgid "Caricamento..."
+msgstr "Loading..."
+
+msgid "Playlist condivisa \"{}\" aggiunta"
+msgstr "Shared playlist \"{}\" added"
+
+msgid "adesso"
+msgstr "just now"
+
+msgid "1 minuto fa"
+msgstr "1 minute ago"
+
+msgid "{} minuti fa"
+msgstr "{} minutes ago"
+
+msgid "1 ora fa"
+msgstr "1 hour ago"
+
+msgid "{} ore fa"
+msgstr "{} hours ago"
+
+msgid "ieri"
+msgstr "yesterday"
+
+msgid "{} giorni fa"
+msgstr "{} days ago"
+
+msgid "Copia il link"
+msgstr "Copy the link"
+
+msgid "Condividi"
+msgstr "Share"
+
+msgid "Volpe"
+msgstr "Fox"
+
+msgid "Lupo"
+msgstr "Wolf"
+
+msgid "Gufo"
+msgstr "Owl"
+
+msgid "Panda"
+msgstr "Panda"
+
+msgid "Tigre"
+msgstr "Tiger"
+
+msgid "Delfino"
+msgstr "Dolphin"
+
+msgid "Falco"
+msgstr "Falcon"
+
+msgid "Koala"
+msgstr "Koala"
+
+msgid "Lince"
+msgstr "Lynx"
+
+msgid "Orso"
+msgstr "Bear"
+
+msgid "Puma"
+msgstr "Puma"
+
+msgid "Corvo"
+msgstr "Raven"
+
+msgid "Fenice"
+msgstr "Phoenix"
+
+msgid "Drago"
+msgstr "Dragon"
+
+msgid "Gatto"
+msgstr "Cat"
+
+msgid "Riccio"
+msgstr "Hedgehog"
+
+msgid "Squalo"
+msgstr "Shark"
+
+msgid "Cobra"
+msgstr "Cobra"
+
+msgid "Lemure"
+msgstr "Lemur"
+
+msgid "Bisonte"
+msgstr "Bison"
+
+msgid "Viola"
+msgstr "Purple"
+
+msgid "Blu"
+msgstr "Blue"
+
+msgid "Rosso"
+msgstr "Red"
+
+msgid "Verde"
+msgstr "Green"
+
+msgid "Nero"
+msgstr "Black"
+
+msgid "Dorato"
+msgstr "Golden"
+
+msgid "Argento"
+msgstr "Silver"
+
+msgid "Cremisi"
+msgstr "Crimson"
+
+msgid "Celeste"
+msgstr "Azure"
+
+msgid "Arancio"
+msgstr "Orange"
+
+msgid "Smeraldo"
+msgstr "Emerald"
+
+msgid "Neon"
+msgstr "Neon"
+
+msgid "In questa stanza decide solo l'host"
+msgstr "Only the host decides in this room"
+
+msgid "Codice non valido"
+msgstr "Invalid code"
+
+msgid "Sei già in questa stanza"
+msgstr "You are already in this room"
+
+msgid "Entro nella stanza..."
+msgstr "Joining the room..."
+
+msgid "Link copiato: mandalo ai tuoi amici"
+msgstr "Link copied: send it to your friends"
+
+msgid "Codice copiato"
+msgstr "Code copied"
+
+msgid "Proposta all'host"
+msgstr "Suggested to the host"
+
+msgid "Non riesco a mandare la canzone agli altri: la cercheranno su YouTube"
+msgstr "I can't send the song to the others: they will look for it on YouTube"
+
+msgid "Hai già questa playlist condivisa"
+msgstr "You already have this shared playlist"
+
+msgid "Cerco la playlist condivisa..."
+msgstr "Looking for the shared playlist..."
+
+msgid "Playlist non ancora trovata: arriverà appena il tuo amico apre Sonus (controlla il codice)"
+msgstr "Playlist not found yet: it will arrive when your friend opens Sonus (check the code)"
+
+msgid "Codice: {}"
+msgstr "Code: {}"
+
+msgid "Lascia"
+msgstr "Leave"

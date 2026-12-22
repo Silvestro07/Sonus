@@ -219,6 +219,23 @@ impl Database {
     /// Artist, title and address of every song, to know what is already there.
     pub fn known_songs(&self) -> Result<Vec<Song>> { self.songs("", []) }
     pub fn set_cover(&self, id: i64, cover: &str) -> Result<()> { self.connection.execute("UPDATE songs SET cover=? WHERE id=?", params![cover, id])?; Ok(()) }
+    pub fn find_song(&self, title: &str, artist: &str) -> Result<Option<Song>> {
+        Ok(self.songs("WHERE lower(s.title)=lower(?1) AND (?2='' OR lower(s.artist) LIKE lower(?3)) ORDER BY (s.path LIKE 'stream:%'), s.hidden LIMIT 1", [title.trim(), artist.trim(), &format!("%{}%", artist.trim())])?.pop())
+    }
+    /// Goes up with every change of the library.
+    pub fn changes(&self) -> u64 { self.connection.total_changes() }
+    /// (playlist, code, last version everybody had)
+    pub fn shared_playlists(&self) -> Result<Vec<(i64, String, Option<serde_json::Value>)>> {
+        let mut statement = self.connection.prepare_cached("SELECT h.playlistId, h.code, h.snapshot FROM sharedPlaylists h JOIN playlists p ON p.id=h.playlistId")?;
+        Ok(statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get::<_, Option<String>>(2)?.and_then(|text| serde_json::from_str(&text).ok()))))?.collect::<rusqlite::Result<_>>()?)
+    }
+    pub fn set_shared(&self, playlist: i64, code: &str, version: &serde_json::Value) -> Result<()> { self.connection.execute("INSERT OR REPLACE INTO sharedPlaylists (playlistId, code, snapshot) VALUES (?,?,?)", params![playlist, code, version.to_string()])?; Ok(()) }
+    pub fn unshare(&self, playlist: i64) -> Result<()> { self.connection.execute("DELETE FROM sharedPlaylists WHERE playlistId=?", [playlist])?; Ok(()) }
+    pub fn set_share_key(&self, entry: i64, key: &str) -> Result<()> { self.connection.execute("UPDATE playlistSongs SET shareKey=? WHERE id=?", params![key, entry])?; Ok(()) }
+    pub fn add_entry(&self, playlist: i64, song: i64, key: &str) -> Result<i64> {
+        self.connection.execute("INSERT INTO playlistSongs (playlistId, songId, position, shareKey) VALUES (?1, ?2, (SELECT COALESCE(MAX(position),-1)+1 FROM playlistSongs WHERE playlistId=?1), ?3)", params![playlist, song, key])?;
+        Ok(self.connection.last_insert_rowid())
+    }
     /// What was cut from a song, and its words when they are already known.
     pub fn set_cut(&self, id: i64, info: &serde_json::Value, lyrics: Option<&crate::lyrics::Lyrics>) -> Result<()> {
         self.connection.execute("UPDATE songs SET cutInfo=?, lyrics=?, syncedLyrics=?, lyricsChecked=? WHERE id=?", params![info.to_string(), lyrics.map(|lyrics| &lyrics.plain), lyrics.map(|lyrics| &lyrics.synced), lyrics.is_some(), id])?;

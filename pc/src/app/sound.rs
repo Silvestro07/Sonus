@@ -45,7 +45,7 @@ impl App {
         let same = |preset: &Effects| (preset.rate - effects.rate).abs() < 0.006 && (preset.wet - effects.wet).abs() < 0.006 && preset.keep_pitch == effects.keep_pitch && (preset.wet == 0.0 || (preset.size - effects.size).abs() < 0.06);
         sound.set_preset(presets().iter().position(same).map_or(-1, |index| index as i32));
     }
-    fn change_effects(&self, change: impl FnOnce(&mut Effects)) { let mut effects = self.effects(); change(&mut effects); self.set_effects(&effects); self.effects_shown(); }
+    fn change_effects(self: &Rc<Self>, change: impl FnOnce(&mut Effects)) { let mut effects = self.effects(); change(&mut effects); self.set_effects(&effects); self.effects_shown(); }
     /// The current song with speed and effects becomes a new file in the library.
     fn export_song(self: &Rc<Self>) {
         let (Some(song), effects) = (self.current(), self.effects()) else { return };

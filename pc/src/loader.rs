@@ -6,7 +6,9 @@ use std::{collections::VecDeque, path::PathBuf, sync::{Arc, Mutex}};
 /// What the good version needs on disk before taking over: headers plus enough sound not to stumble
 const TAKE_OVER: u64 = 1 << 20;
 
-pub struct Loader { pub cache: Arc<Cache>, pub youtube: Arc<YouTube>, pub ffmpeg: PathBuf, preloaded: Mutex<VecDeque<(String, Arc<Download>)>> }
+/// Finds the file a friend in the room sent, waiting for it
+pub type Friends = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
+pub struct Loader { pub friends: Mutex<Option<Friends>>,  pub cache: Arc<Cache>, pub youtube: Arc<YouTube>, pub ffmpeg: PathBuf, preloaded: Mutex<VecDeque<(String, Arc<Download>)>> }
 
 fn native(download: Arc<Download>) -> Result<Box<dyn Source>> {
     let extension = download.extension()?;
@@ -18,8 +20,14 @@ fn start(cache: &Cache, youtube: &Arc<YouTube>, target: &str, limit: Option<u64>
     cache.download(target, limit, Box::new(move |again| Ok(youtube.resolve(&name, again, limit.is_some())?.link())))
 }
 
+/// `roomfile:<number>|<what to look for>`: the file a friend sent, or what to look for on YouTube without it.
+fn from_friend(friends: Option<&Friends>, target: String) -> (Option<PathBuf>, String) {
+    let Some((number, other)) = target.strip_prefix("roomfile:").and_then(|rest| rest.split_once('|')) else { return (None, target) };
+    (friends.and_then(|find| find(number)), other.to_owned())
+}
+
 impl Loader {
-    pub fn new(cache: Arc<Cache>, youtube: Arc<YouTube>, ffmpeg: PathBuf) -> Self { Self { cache, youtube, ffmpeg, preloaded: Mutex::default() } }
+    pub fn new(cache: Arc<Cache>, youtube: Arc<YouTube>, ffmpeg: PathBuf) -> Self { Self { friends: Mutex::default(), cache, youtube, ffmpeg, preloaded: Mutex::default() } }
 
     pub fn opener(&self, song: &Song) -> Opener {
         let ffmpeg = self.ffmpeg.clone();
@@ -27,8 +35,11 @@ impl Loader {
             let path = PathBuf::from(&song.path);
             return Box::new(move || open_file(&path, Some(&ffmpeg)));
         };
+        let friends = self.friends.lock().unwrap_or_else(|error| error.into_inner()).clone();
         let (cache, youtube, duration) = (self.cache.clone(), self.youtube.clone(), song.duration);
         Box::new(move || {
+            let (friend, target) = from_friend(friends.as_ref(), target);
+            if let Some(path) = friend { return open_file(&path, Some(&ffmpeg)); }
             if let Some(path) = cache.file(&target) { return open_file(&path, Some(&ffmpeg)); }
             let download = start(&cache, &youtube, &target, None)?;
             if download.ready() < 64 << 10 {
@@ -48,6 +59,10 @@ impl Loader {
     /// The song as a complete file: its own, the cached one, or fetched now. Blocks, so never on the UI thread.
     pub fn local_file(&self, song: &Song) -> Result<PathBuf> {
         let Some(target) = song.stream_target() else { return Ok(song.path.as_str().into()) };
+        let friends = self.friends.lock().unwrap_or_else(|error| error.into_inner()).clone();
+        let (friend, target) = from_friend(friends.as_ref(), target.to_owned());
+        if let Some(path) = friend { return Ok(path); }
+        let target = target.as_str();
         if let Some(path) = self.cache.file(target) { return Ok(path); }
         let download = start(&self.cache, &self.youtube, target, None)?;
         while !download.is_complete() {
@@ -76,7 +91,7 @@ impl Loader {
     pub fn preload(&self, songs: &[Song]) {
         if !self.youtube.may_preload() { return; }
         let mut preloaded = self.preloaded.lock().unwrap_or_else(|error| error.into_inner());
-        let wanted: Vec<&str> = songs.iter().filter_map(Song::stream_target).filter(|target| self.cache.file(target).is_none()).collect();
+        let wanted: Vec<&str> = songs.iter().filter_map(Song::stream_target).filter(|target| !target.starts_with("roomfile:") && self.cache.file(target).is_none()).collect();
         preloaded.retain(|(target, download)| wanted.contains(&target.as_str()) && !download.failed());
         for target in wanted {
             if preloaded.iter().any(|(known, _)| known == target) { continue; }

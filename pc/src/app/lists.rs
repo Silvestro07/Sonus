@@ -135,7 +135,7 @@ impl App {
         let single = songs.len() == 1;
         let ids: Vec<i64> = songs.iter().map(|song| song.id).collect();
         let list = songs.clone(); let mut entries = vec![entry(icon!("play"), &tr("Riproduci"), move |app| app.play_songs(list.clone(), Some(0), None))];
-        let list = songs.clone(); entries.push(entry(icon!("next"), &tr("Riproduci dopo"), move |app| { app.queue.borrow_mut().insert_next(list.clone()); app.queue_changed(); app.toast_tr("Verrà riprodotta dopo questa"); }));
+        let list = songs.clone(); entries.push(entry(icon!("next"), &tr("Riproduci dopo"), move |app| { if app.suggest(&list) { return; } app.queue.borrow_mut().insert_next(list.clone()); app.queue_changed(); app.toast_tr("Verrà riprodotta dopo questa"); }));
         let list = songs.clone(); entries.push(entry(icon!("queue"), &tr("Aggiungi alla coda"), move |app| app.add_to_queue(list.clone())));
         let list = ids.clone(); entries.push(entry(icon!("plus"), &tr("Aggiungi a playlist"), move |app| app.choose_playlist(list.clone(), playlist)).more());
         let (favorite, list) = (songs.iter().all(|song| song.favorite), songs.clone());
@@ -163,6 +163,7 @@ impl App {
         self.open_menu(&title.to_uppercase(), x, y, entries);
     }
     pub fn add_to_queue(self: &Rc<Self>, songs: Vec<Song>) {
+        if self.suggest(&songs) { return; }
         let empty = self.queue.borrow().items.is_empty();
         if empty { return self.play_songs(songs, Some(0), None); }
         self.queue.borrow_mut().append(songs);
@@ -330,6 +331,9 @@ impl App {
             entries.push(line());
             entries.push(entry(icon!("edit"), &tr("Modifica dettagli"), move |app| app.edit_playlist(id)));
             entries.push(entry(icon!("folder"), &tr("Importa file qui"), move |app| app.import_files(Some(id))));
+            let shared = self.list.known.borrow().iter().any(|playlist| playlist.id == id && playlist.shared);
+            entries.push(entry(icon!("share"), &tr(if shared { "Copia il link" } else { "Condividi" }), move |app| app.share_playlist(id)));
+            if shared { entries.push(entry(icon!("close"), &tr("Smetti di condividere"), move |app| app.stop_sharing(id))); }
             if place > 0 { entries.push(entry(icon!("up"), &tr("Sposta su"), move |app| app.move_playlist(place, place - 1))); }
             if place + 1 < count { entries.push(entry(icon!("down"), &tr("Sposta giù"), move |app| app.move_playlist(place, place + 1))); }
             entries.push(line());

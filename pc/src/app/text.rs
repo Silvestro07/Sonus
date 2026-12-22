@@ -42,6 +42,12 @@ pub fn spoken(milliseconds: i64) -> String {
     match (minutes / 60, minutes % 60) { (0, minutes) if minutes == 0 && milliseconds > 0 => "< 1 min".into(), (0, minutes) => format!("{minutes} min"), (hours, 0) => format!("{hours} h"), (hours, minutes) => format!("{hours} h {minutes} min") }
 }
 pub fn songs(count: usize) -> String { if count == 1 { tr("1 canzone") } else { trf("{} canzoni", &[&count.to_string()]) } }
+/// "ora", "2 ore fa", "3 giorni fa"
+pub fn ago(seconds: f64) -> String {
+    let minutes = ((sonus::db::now() - seconds) / 60.0).max(0.0) as i64;
+    let (one, many, count) = if minutes < 60 { ("1 minuto fa", "{} minuti fa", minutes) } else if minutes < 1440 { ("1 ora fa", "{} ore fa", minutes / 60) } else { ("ieri", "{} giorni fa", minutes / 1440) };
+    match count { 0 => tr("adesso"), 1 => tr(one), count => trf(many, &[&count.to_string()]) }
+}
 
 #[cfg(test)]
 mod tests {

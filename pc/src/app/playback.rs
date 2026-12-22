@@ -32,8 +32,12 @@ pub struct State {
 
 impl App {
     pub fn current(&self) -> Option<Song> { self.queue.borrow().current().cloned() }
-    pub fn effects(&self) -> Effects { Effects::read(self.settings.borrow().get("effects")) }
-    pub fn set_effects(&self, effects: &Effects) { self.save_setting("effects", effects.write()); self.apply_effects(effects); }
+    pub fn effects(&self) -> Effects { { let own = Effects::read(self.settings.borrow().get("effects")); self.room_effects(own) } }
+    pub fn set_effects(self: &Rc<Self>, effects: &Effects) {
+        // In a room only the bass is mine
+        if self.room_effects_changed(effects) { let mut own = Effects::read(self.settings.borrow().get("effects")); own.bass = effects.bass; self.save_setting("effects", own.write()); } else { self.save_setting("effects", effects.write()); }
+        self.apply_effects(&self.effects());
+    }
     pub fn apply_effects(&self, effects: &Effects) {
         let mut engine = self.engine.borrow_mut();
         engine.set_speed(effects.rate, effects.keep_pitch);
@@ -81,7 +85,7 @@ impl App {
 
     // ---------- starting songs ----------
     pub fn play_songs(self: &Rc<Self>, songs: Vec<Song>, start: Option<usize>, shuffle: Option<bool>) {
-        if songs.is_empty() { return; }
+        if songs.is_empty() || !self.may_control() { return; }
         self.queue.borrow_mut().set(songs, start, shuffle);
         self.modes_shown();
         self.play_current(0.0, true, 0.0);
@@ -99,6 +103,7 @@ impl App {
         state.loop_on.set(false);
         self.open(&song, at, play, crossfade);
         self.song_shown();
+        self.room_touched(false);
     }
     fn open(self: &Rc<Self>, song: &Song, at: f64, play: bool, crossfade: f64) {
         self.playback.waiting.set(!play);
@@ -118,44 +123,49 @@ impl App {
         self.playback.position.set(0.0);
         self.song_shown();
     }
-    pub fn toggle(self: &Rc<Self>) { if self.playback.playing.get() { self.pause() } else { self.resume() } }
+    pub fn toggle(self: &Rc<Self>) { if !self.may_control() { return; } if self.playback.playing.get() { self.pause() } else { self.resume() } }
     pub fn pause(self: &Rc<Self>) {
         self.engine.borrow_mut().pause();
         self.playback.playing.set(false);
         self.playback.paused_at.set(Some(Instant::now()));
         self.save_listened(false);
         self.show_position(true);
+        self.room_touched(false);
     }
     pub fn resume(self: &Rc<Self>) {
         let Some(song) = self.current() else {
             let songs = self.checked(self.db.borrow().all_songs()).unwrap_or_default();
             return self.play_songs(songs, None, None);
         };
-        if self.playback.waiting.get() { self.open(&song, self.playback.position.get(), true, 0.0); return; }
+        if self.playback.waiting.get() { self.open(&song, self.playback.position.get(), true, 0.0); self.room_touched(false); return; }
         let ended = self.engine.borrow_mut().status().ended;
         if ended { self.engine.borrow_mut().seek(0.0); }
         let result = self.engine.borrow_mut().play();
         self.playback.playing.set(self.checked(result).is_some());
         self.show_position(true);
+        self.room_touched(false);
     }
-    pub fn next(self: &Rc<Self>) { self.advance(false, 0.0); }
+    pub fn next(self: &Rc<Self>) { if self.may_control() { self.advance(false, 0.0); } }
     fn advance(self: &Rc<Self>, automatic: bool, crossfade: f64) {
         let step = self.queue.borrow_mut().next(automatic);
         match step { Step::Play => self.play_current(0.0, true, crossfade), Step::ShowPaused => self.play_current(0.0, false, 0.0), Step::Stop => { self.save_listened(true); self.engine.borrow_mut().pause(); self.playback.playing.set(false); self.show_position(true); } }
         self.queue_changed();
     }
     pub fn previous(self: &Rc<Self>) {
+        if !self.may_control() { return; }
         if self.playback.position.get() > 3.0 || !self.queue.borrow_mut().previous() { return self.seek(0.0); }
         self.play_current(0.0, self.playback.playing.get(), 0.0);
         self.queue_changed();
     }
-    pub fn jump(self: &Rc<Self>, index: usize) { if self.queue.borrow_mut().jump(index) { self.play_current(0.0, true, 0.0); self.queue_changed(); } }
-    pub fn seek(self: &Rc<Self>, seconds: f64) {
+    pub fn jump(self: &Rc<Self>, index: usize) { if self.may_control() && self.queue.borrow_mut().jump(index) { self.play_current(0.0, true, 0.0); self.queue_changed(); } }
+    pub fn seek(self: &Rc<Self>, seconds: f64) { if self.may_control() { self.seek_now(seconds); } }
+    fn seek_now(self: &Rc<Self>, seconds: f64) {
         let end = self.playback.duration.get();
         let seconds = if end > 0.0 { seconds.clamp(0.0, (end - 0.2).max(0.0)) } else { seconds.max(0.0) };
         self.playback.position.set(seconds);
         if !self.playback.waiting.get() { self.engine.borrow_mut().seek(seconds); }
         self.show_position(true);
+        self.room_touched(true);
     }
     pub fn seek_by(self: &Rc<Self>, seconds: f64) { self.seek(self.playback.position.get() + seconds); }
 
@@ -181,7 +191,7 @@ impl App {
     }
     pub fn set_volume(&self, volume: f32) { self.playback.muted.set(false); self.set_volume_only(volume); }
     pub fn toggle_mute(&self) { self.playback.muted.set(!self.playback.muted.get()); self.set_volume_only(self.playback.volume.get()); }
-    pub fn toggle_shuffle(self: &Rc<Self>) { { let mut queue = self.queue.borrow_mut(); let shuffle = !queue.shuffle; queue.set_shuffle(shuffle); } self.modes_shown(); self.queue_changed(); }
+    pub fn toggle_shuffle(self: &Rc<Self>) { if !self.may_control() { return; } { let mut queue = self.queue.borrow_mut(); let shuffle = !queue.shuffle; queue.set_shuffle(shuffle); } self.modes_shown(); self.queue_changed(); }
     pub fn cycle_repeat(&self) { { let mut queue = self.queue.borrow_mut(); queue.repeat = queue.repeat.next(); } self.modes_shown(); }
     fn modes_shown(&self) { let (queue, player) = (self.queue.borrow(), self.ui.global::<Player>()); player.set_shuffle(queue.shuffle); player.set_repeat(queue.repeat.number() as i32); }
     pub fn toggle_favorite(self: &Rc<Self>) { if let Some(song) = self.current() { let favorite = !song.favorite; self.set_favorites(&[song], favorite); } }
@@ -192,11 +202,11 @@ impl App {
         let state = &self.playback;
         let now = Instant::now();
         if state.saved.get().is_none_or(|saved| now - saved > Duration::from_secs(30)) { if state.saved.replace(Some(now)).is_some() { self.save_session(); } }
-        if state.slow.get().is_none_or(|slow| now - slow > Duration::from_millis(250)) { state.slow.set(Some(now)); self.sleep_tick(); self.panel_tick(); self.stage_tick(); self.system_tick(); }
+        if state.slow.get().is_none_or(|slow| now - slow > Duration::from_millis(250)) { state.slow.set(Some(now)); self.sleep_tick(); self.panel_tick(); self.stage_tick(); self.system_tick(); self.room_tick(); }
         if state.waiting.get() { return; }
         if !state.playing.get() {
             // Give the sound card and the memory back after three minutes of silence
-            if state.paused_at.get().is_some_and(|paused| now - paused > Duration::from_secs(180)) { state.waiting.set(true); state.paused_at.set(None); self.engine.borrow_mut().unload(); }
+            if !self.in_room() && state.paused_at.get().is_some_and(|paused| now - paused > Duration::from_secs(180)) { state.waiting.set(true); state.paused_at.set(None); self.engine.borrow_mut().unload(); }
             return;
         }
         let status = self.engine.borrow_mut().status();
@@ -224,16 +234,16 @@ impl App {
         self.bars_tick();
         self.show_position(false);
     }
-    fn may_crossfade(&self) -> bool { let queue = self.queue.borrow(); queue.repeat != Repeat::One && (queue.repeat == Repeat::All || !queue.upcoming(1).is_empty()) }
+    fn may_crossfade(&self) -> bool { if self.in_room() { return false; } let queue = self.queue.borrow(); queue.repeat != Repeat::One && (queue.repeat == Repeat::All || !queue.upcoming(1).is_empty()) }
     fn ended(self: &Rc<Self>) {
         if self.playback.stop_after.replace(false) {
             self.save_listened(true);
             self.engine.borrow_mut().pause();
             self.playback.playing.set(false);
             self.toast_tr("Riproduzione fermata a fine canzone");
-            return self.seek(0.0);
+            return self.seek_now(0.0);
         }
-        if self.queue.borrow().repeat == Repeat::One { self.save_listened(true); self.engine.borrow_mut().seek(0.0); return; }
+        if self.queue.borrow().repeat == Repeat::One { self.save_listened(true); self.engine.borrow_mut().seek(0.0); self.room_touched(true); return; }
         self.advance(true, 0.0);
     }
     fn failed(self: &Rc<Self>, error: &str) {
@@ -241,6 +251,7 @@ impl App {
         sonus::log!("[Player] {}: {error}", song.title);
         // A second attempt from the same point: links expire and connections drop
         if song.stream_target().is_some() && !self.playback.retried.replace(true) { return self.open(&song, self.playback.position.get(), true, 0.0); }
+        if self.in_room() { self.engine.borrow_mut().unload(); return self.room_retry(&song.title); }
         self.playback.failures.set(self.playback.failures.get() + 1);
         if self.playback.failures.get() >= 3 || self.queue.borrow().upcoming(1).is_empty() {
             self.toast(&trf("Non riesco a riprodurre \"{}\"", &[&song.title]));
@@ -315,6 +326,9 @@ impl App {
         let shown = self.ui.global::<crate::Queue>();
         shown.set_current(queue.index.map_or(-1, |index| index as i32));
         shown.set_detail(if queue.items.is_empty() { "".into() } else { format!("{} · {}", super::text::songs(queue.items.len()), super::text::spoken((left.max(0.0) * 1000.0) as i64)).into() });
+        drop(queue);
+        self.room_touched(false);
+        self.coming_shown();
     }
 
     pub(super) fn bind_player(self: &Rc<Self>) {
@@ -333,9 +347,9 @@ impl App {
         player.on_time_at(move |part| app.upgrade().map(|app| clock(part.max(0.0) as f64 * app.playback.duration.get()).into()).unwrap_or_default());
         let queue = self.ui.global::<crate::Queue>();
         queue.on_play(self.hook1(|app, index: i32| app.jump(index as usize)));
-        queue.on_remove(self.hook1(|app, index: i32| { app.queue.borrow_mut().remove(index as usize); app.queue_changed(); }));
-        queue.on_move(self.hook2(|app, from: i32, to: i32| { app.queue.borrow_mut().move_item(from as usize, to as usize); app.queue_changed(); }));
-        queue.on_clear(self.hook(|app| { app.queue.borrow_mut().clear_upcoming(); app.queue_changed(); }));
+        queue.on_remove(self.hook1(|app, index: i32| if app.may_control() { app.queue.borrow_mut().remove(index as usize); app.queue_changed(); }));
+        queue.on_move(self.hook2(|app, from: i32, to: i32| if app.may_control() { app.queue.borrow_mut().move_item(from as usize, to as usize); app.queue_changed(); }));
+        queue.on_clear(self.hook(|app| if app.may_control() { app.queue.borrow_mut().clear_upcoming(); app.queue_changed(); }));
         queue.on_menu(self.hook3(|app, index: i32, x, y| if let Some(row) = app.queue_rows.row(index as usize) { app.song_menu(vec![row], None, x, y); }));
         queue.on_save(self.hook(|app| { let ids = app.queue.borrow().items.iter().map(|item| item.song.id).filter(|id| *id > 0).collect(); app.new_playlist(ids); }));
     }

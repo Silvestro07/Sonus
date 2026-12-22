@@ -41,7 +41,7 @@ export global Player {
     in property <bool> effects-on;
     in property <bool> sleep-on;
     in property <bool> panel-open;
-    in property <bool> locked; // in a room where only the host decides
+    in property <bool> in-room; in property <bool> locked; // in a room where only the host decides
     in property <float> loop-a: -1;
     in property <float> loop-b: -1;
     in property <[float]> bands;
@@ -179,4 +179,19 @@ export global Studio {
     callback select(float, float); callback edge(bool); callback times(); callback step(string, int); callback apply(string);
     callback grab(int, int); callback drag(float, bool, bool); callback drop(); callback add(); callback split(); callback remove(); callback undo(); callback redo(); callback join-one(); callback join-all();
     callback filter-changed(); callback pick(int); callback pick-done(bool);
+}
+export struct PersonItem { id: string, name: string, photo: image, initials: string, tint: color, host: bool, me: bool, old: bool, ping: string }
+export struct ChatLine { name: string, text: string, photo: image, initials: string, tint: color, mine: bool, notice: bool, song: string }
+export struct Coming { key: string, title: string, artist: string, length: string, picture: image, votes: int, voted: bool }
+export struct RecentRoom { code: string, name: string, when: string }
+export global Room {
+    in property <string> code; in property <string> name; in property <bool> connected; in property <bool> host; in property <bool> host-only; in property <bool> voted-first; in property <int> removed;
+    in property <float> delay; in property <string> delay-text; in property <bool> precise; in-out property <string> typed;
+    in property <[PersonItem]> people; in property <[ChatLine]> chat; in property <int> lines; in property <[Coming]> coming; in property <[RecentRoom]> recents; in-out property <int> tab; in-out property <bool> unread;
+    in property <int> skip-votes; in property <int> skip-needed; in property <bool> skipped;
+    in-out property <string> my-name; in property <image> my-photo; in property <string> my-initials; in property <color> my-tint; in-out property <bool> editing;
+    in property <string> voice; in property <string> voice-partner; in property <string> voice-problem; in-out property <int> voice-step; in property <int> voice-role; in property <string> voice-count; in-out property <int> taps; in property <string> voice-me; in property <string> voice-them; in property <string> voice-half;
+    callback create(string); callback join(string); callback leave(); callback copy(bool); callback rename(); callback set-host-only(bool); callback set-voted-first(bool); callback give-host(string); callback remove(string); callback readmit();
+    callback set-delay(float); callback set-precise(bool); callback say(string); callback take(string); callback vote(string); callback vote-skip(); callback save-name(string); callback choose-photo(); callback remove-photo();
+    callback voices(string); callback tap(); callback voice-apply(string); callback voice-stop(); callback diagnostics();
 }

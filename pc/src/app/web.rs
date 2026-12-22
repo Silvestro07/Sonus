@@ -184,7 +184,7 @@ impl App {
     }
     fn track_menu(self: &Rc<Self>, track: Track, x: f32, y: f32) {
         let one = track.clone(); let mut entries = vec![entry(icon!("play"), &tr("Riproduci"), move |app| app.play_tracks(&[one.clone()], Some(0), None))];
-        let one = track.clone(); entries.push(entry(icon!("next"), &tr("Riproduci dopo"), move |app| { let songs = app.web_songs(&[one.clone()], false); app.queue.borrow_mut().insert_next(songs); app.queue_changed(); app.toast_tr("Verrà riprodotta dopo questa"); }));
+        let one = track.clone(); entries.push(entry(icon!("next"), &tr("Riproduci dopo"), move |app| { let songs = app.web_songs(&[one.clone()], false); if app.suggest(&songs) { return; } app.queue.borrow_mut().insert_next(songs); app.queue_changed(); app.toast_tr("Verrà riprodotta dopo questa"); }));
         let one = track.clone(); entries.push(entry(icon!("queue"), &tr("Aggiungi alla coda"), move |app| { let songs = app.web_songs(&[one.clone()], false); app.add_to_queue(songs); }));
         let one = track.clone(); entries.push(entry(icon!("plus"), &tr("Aggiungi a playlist"), move |app| { let ids = app.web_songs(&[one.clone()], false).iter().map(|song| song.id).collect(); app.choose_playlist(ids, None); }).more());
         entries.push(line());

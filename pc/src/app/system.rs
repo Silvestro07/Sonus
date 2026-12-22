@@ -21,7 +21,7 @@ impl App {
         if self.window_number().is_none() { let app = Rc::downgrade(self); return Timer::single_shot(Duration::from_millis(50), move || if let Some(app) = app.upgrade() { app.start_system(); }); }
         self.make_tray();
         if let Some(window) = self.window_number() {
-            match MediaSession::new(window, |key| on_ui(move |app| match key { MediaKey::Play => app.resume(), MediaKey::Pause => app.pause(), MediaKey::Next => app.next(), MediaKey::Previous => app.previous() })) { Ok(session) => *self.system.media.borrow_mut() = Some(session), Err(error) => sonus::log!("[App] tasti multimediali: {error}") }
+            match MediaSession::new(window, |key| on_ui(move |app| match key { MediaKey::Play => if !app.playback.playing.get() { app.toggle(); }, MediaKey::Pause => if app.playback.playing.get() { app.toggle(); }, MediaKey::Next => app.next(), MediaKey::Previous => app.previous() })) { Ok(session) => *self.system.media.borrow_mut() = Some(session), Err(error) => sonus::log!("[App] tasti multimediali: {error}") }
         }
         let app = Rc::downgrade(self);
         self.ui.window().on_winit_window_event(move |_, event| {
@@ -68,7 +68,7 @@ impl App {
         self.focus();
     }
     /// Another start of Sonus: `show`, or a link to a room.
-    pub fn external(self: &Rc<Self>, message: &str) { self.show_window(); if message != "show" { sonus::log!("[App] link ricevuto"); } }
+    pub fn external(self: &Rc<Self>, message: &str) { self.show_window(); if message != "show" { sonus::log!("[App] link ricevuto"); self.open_code(message); } }
     pub(super) fn close_system(&self) {
         self.system.discord.borrow_mut().take();
         if let Some(media) = self.system.media.borrow_mut().take() { media.set_playing(None); }
@@ -188,7 +188,7 @@ impl App {
     pub(super) fn copy_diagnostics(self: &Rc<Self>) {
         let text = std::fs::read_to_string(self.paths.data.join("log.txt")).unwrap_or_default();
         let lines: Vec<&str> = text.lines().collect();
-        let report = format!("Sonus {}\n{}\nplaying={} loading={}\n----- log -----\n{}", sonus::config::VERSION, String::new(), self.playback.playing.get(), self.ui.global::<Player>().get_loading(), lines[lines.len().saturating_sub(400)..].join("\n"));
+        let report = format!("Sonus {}\n{}\nplaying={} loading={}\n----- log -----\n{}", sonus::config::VERSION, self.room_report(), self.playback.playing.get(), self.ui.global::<Player>().get_loading(), lines[lines.len().saturating_sub(400)..].join("\n"));
         let done = desktop::copy_text(&report).map_err(anyhow::Error::from);
         if self.checked(done).is_some() { self.toast_tr("Diagnostica copiata"); }
     }

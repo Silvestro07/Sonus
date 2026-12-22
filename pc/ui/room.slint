@@ -1,0 +1,107 @@
+import { Theme, Card, Icon, IconButton, Label, Small, Caps, Title, Huge, Pill, Field, Segmented, Toggle, Cover, Bar, Spinner } from "widgets.slint";
+import { Room, Player, PersonItem, ChatLine, Coming } from "state.slint";
+import { Frame } from "dialogs.slint";
+import { ListView } from "std-widgets.slint";
+
+export component Avatar inherits Rectangle { in property <image> picture; in property <string> initials; in property <color> tint; in property <length> size: 38px;
+    width: root.size; height: root.size; border-radius: root.size / 2; clip: true; background: root.tint;
+    if root.picture.width == 0 : Text { text: root.initials; color: #FFFFFF; font-weight: 700; font-size: root.size * 0.38; }
+    if root.picture.width > 0 : Image { source: root.picture; width: 100%; height: 100%; image-fit: cover; } }
+
+component Switch inherits HorizontalLayout { in property <string> text; in property <string> detail; in property <bool> on; in property <bool> enabled: true; callback set(bool); spacing: 12px;
+    VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 2px; Label { text: root.text; font-size: 13px; } if root.detail != "" : Text { text: root.detail; color: Theme.muted; font-size: 11.5px; wrap: word-wrap; } }
+    VerticalLayout { alignment: center; Rectangle { width: 44px; height: 25px; opacity: root.enabled ? 1 : 0.45; border-radius: 12.5px; background: root.on ? Theme.accent : #FFFFFF22; Rectangle { width: 19px; height: 19px; border-radius: 9.5px; y: 3px; x: root.on ? parent.width - self.width - 3px : 3px; animate x { duration: Theme.quick; } background: root.on ? Theme.on-accent : #FFFFFF; } TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.set(!root.on); } } } } }
+
+component Profile inherits HorizontalLayout { spacing: 14px;
+    VerticalLayout { alignment: center; Avatar { size: 58px; picture: Room.my-photo; initials: Room.my-initials; tint: Room.my-tint; TouchArea { mouse-cursor: pointer; clicked => { Room.choose-photo(); } } } }
+    VerticalLayout { alignment: center; spacing: 7px; horizontal-stretch: 1; Caps { text: @tr("COME TI VEDONO GLI ALTRI"); height: 14px; }
+        HorizontalLayout { spacing: 8px; Field { height: 36px; horizontal-stretch: 1; text <=> Room.my-name; edited => { Room.editing = true; } accepted => { Room.save-name(Room.my-name); } } if Room.editing : Pill { text: @tr("Salva"); primary: true; clicked => { Room.save-name(Room.my-name); } } if Room.my-photo.width > 0 : IconButton { icon: @image-url("icons/trash.svg"); tip: @tr("Rimuovi foto"); clicked => { Room.remove-photo(); } } } } }
+
+component Person inherits Rectangle { in property <PersonItem> item; height: 52px; border-radius: 14px; background: area.has-hover ? Theme.hover : transparent;
+    area := TouchArea { }
+    HorizontalLayout { padding-left: 8px; padding-right: 6px; spacing: 11px;
+        VerticalLayout { alignment: center; Avatar { picture: root.item.photo; initials: root.item.initials; tint: root.item.tint; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px;
+            HorizontalLayout { spacing: 6px; alignment: start; Label { text: root.item.name; max-width: 190px; } if root.item.host : VerticalLayout { alignment: center; Icon { source: @image-url("icons/crown.svg"); size: 14px; tint: Theme.accent-bright; } } }
+            Small { text: root.item.me ? @tr("Tu") : root.item.old ? @tr("Versione vecchia di Sonus") : root.item.ping; font-size: 11.5px; } }
+        if !root.item.me : VerticalLayout { alignment: center; IconButton { size: 30px; icon: @image-url("icons/volume.svg"); tip: @tr("Sincronizza voci, per cantare insieme"); clicked => { Room.voices(root.item.id); } } }
+        if Room.host && !root.item.me && !root.item.old : VerticalLayout { alignment: center; IconButton { size: 30px; icon: @image-url("icons/crown.svg"); tip: @tr("Rendi host"); clicked => { Room.give-host(root.item.id); } } }
+        if Room.host && !root.item.me : VerticalLayout { alignment: center; IconButton { size: 30px; icon: @image-url("icons/close.svg"); tip: @tr("Rimuovi dalla stanza"); clicked => { Room.remove(root.item.id); } } } } }
+
+component Line inherits VerticalLayout { in property <ChatLine> item; padding-top: 4px; padding-bottom: 4px;
+    if root.item.notice : Text { text: root.item.text; color: Theme.muted; font-size: 11.5px; horizontal-alignment: center; wrap: word-wrap; }
+    if !root.item.notice : HorizontalLayout { spacing: 9px; alignment: root.item.mine ? end : start;
+        if !root.item.mine : VerticalLayout { alignment: start; padding-top: 3px; Avatar { size: 30px; picture: root.item.photo; initials: root.item.initials; tint: root.item.tint; } }
+        Rectangle { border-radius: 16px; background: root.item.mine ? Theme.accent.with-alpha(0.3) : Theme.field;
+            room := VerticalLayout { padding: 11px; padding-top: 8px; padding-bottom: 9px; spacing: 2px;
+                if !root.item.mine : Text { text: root.item.name; color: Theme.sub; font-size: 11px; font-weight: 650; }
+                if root.item.song != "" : Caps { text: @tr("PROPONE UNA CANZONE"); height: 16px; }
+                Text { text: root.item.text; color: Theme.text; font-size: 13px; wrap: word-wrap; }
+                if root.item.song != "" && !Player.locked : HorizontalLayout { alignment: start; padding-top: 5px; Pill { height: 28px; text: @tr("Aggiungi alla coda"); clicked => { Room.take(root.item.song); } } } } } } }
+
+component ComingRow inherits Rectangle { in property <Coming> item; height: 52px; border-radius: 14px; background: area.has-hover ? Theme.hover : transparent; area := TouchArea { }
+    HorizontalLayout { padding-left: 8px; padding-right: 8px; spacing: 11px;
+        VerticalLayout { alignment: center; Cover { width: 38px; height: 38px; radius: 10px; picture: root.item.picture; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px; Label { text: root.item.title; } Small { text: root.item.artist; font-size: 11.5px; } }
+        Small { text: root.item.length; }
+        VerticalLayout { alignment: center; Rectangle { width: 54px; height: 30px; border-radius: 15px; background: root.item.voted ? Theme.accent : Theme.field; HorizontalLayout { alignment: center; spacing: 4px; VerticalLayout { alignment: center; Icon { source: @image-url("icons/up.svg"); size: 14px; tint: root.item.voted ? Theme.on-accent : Theme.sub; } } Text { text: root.item.votes; vertical-alignment: center; font-size: 12px; font-weight: 650; color: root.item.voted ? Theme.on-accent : Theme.sub; } } TouchArea { mouse-cursor: pointer; clicked => { Room.vote(root.item.key); } } } } } }
+
+export component RoomsPage inherits Rectangle {
+    if Room.code == "" : Flickable { content-width: self.width; content-height: max(self.height, outside.preferred-height); outside := VerticalLayout { width: 100%; alignment: start; spacing: Theme.gap;
+        VerticalLayout { padding-left: 4px; spacing: 2px; Huge { text: @tr("Ascolta insieme"); height: 42px; } Text { text: @tr("La stessa canzone nello stesso momento, anche da città diverse. Chiunque nella stanza può scegliere, votare e scrivere."); color: Theme.sub; wrap: word-wrap; } }
+        Card { height: 102px; Profile { padding: 20px; } }
+        HorizontalLayout { spacing: Theme.gap; height: 178px;
+            Card { horizontal-stretch: 1; preferred-width: 100px; VerticalLayout { padding: 20px; spacing: 12px; alignment: space-between; Title { text: @tr("Crea una stanza"); height: 24px; } name := Field { placeholder: @tr("Nome della stanza (facoltativo)"); accepted(text) => { Room.create(text); } } HorizontalLayout { alignment: start; Pill { height: 40px; border-radius: 20px; primary: true; icon: @image-url("icons/plus.svg"); text: @tr("Crea e copia il link"); clicked => { Room.create(name.text); } } } } }
+            Card { horizontal-stretch: 1; preferred-width: 100px; VerticalLayout { padding: 20px; spacing: 12px; alignment: space-between; Title { text: @tr("Entra con un codice"); height: 24px; } Field { placeholder: "SONUS-ABCD-EFGH"; text <=> Room.typed; accepted(text) => { Room.join(text); } } HorizontalLayout { alignment: start; Pill { height: 40px; border-radius: 20px; enabled: Room.typed != ""; text: @tr("Entra"); clicked => { Room.join(Room.typed); } } Small { text: "   " + @tr("Va bene anche il codice di una playlist condivisa"); } } } } }
+        if Room.recents.length > 0 : Card { VerticalLayout { padding: 18px; spacing: 6px; Caps { text: @tr("STANZE RECENTI"); height: 20px; }
+            for item in Room.recents : Rectangle { height: 46px; border-radius: 13px; background: over.has-hover ? Theme.hover : transparent; over := TouchArea { mouse-cursor: pointer; clicked => { Room.join(item.code); } }
+                HorizontalLayout { padding-left: 10px; padding-right: 12px; spacing: 12px; VerticalLayout { alignment: center; Icon { source: @image-url("icons/room.svg"); size: 19px; tint: Theme.accent-bright; } } Label { text: item.name; horizontal-stretch: 1; } Small { text: item.code; } Small { text: item.when; width: 110px; horizontal-alignment: right; } } } } } } }
+    if Room.code != "" : VerticalLayout { spacing: Theme.gap;
+        Card { height: 92px; HorizontalLayout { padding: 18px; spacing: 10px;
+            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 3px; HorizontalLayout { alignment: start; spacing: 4px; Text { text: Room.name; color: Theme.text; font-size: 21px; font-weight: 700; overflow: elide; vertical-alignment: center; } if Room.host : VerticalLayout { alignment: center; IconButton { size: 28px; icon: @image-url("icons/edit.svg"); tip: @tr("Cambia nome"); clicked => { Room.rename(); } } } }
+                HorizontalLayout { alignment: start; spacing: 7px; VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Room.connected ? Theme.good : Theme.danger; } } Small { text: (Room.connected ? @tr("Connesso") : @tr("Connessione in corso...")) + "  ·  " + Room.code; } } }
+            VerticalLayout { alignment: center; Pill { height: 38px; border-radius: 19px; primary: true; icon: @image-url("icons/link.svg"); text: @tr("Copia link"); clicked => { Room.copy(true); } } }
+            VerticalLayout { alignment: center; IconButton { icon: @image-url("icons/copy.svg"); tip: @tr("Copia codice"); clicked => { Room.copy(false); } } }
+            VerticalLayout { alignment: center; Pill { height: 38px; border-radius: 19px; danger: true; text: @tr("Lascia"); clicked => { Room.leave(); } } } } }
+        HorizontalLayout { spacing: Theme.gap; vertical-stretch: 1;
+            Card { width: 330px; Flickable { x: 0; y: 6px; width: 100%; height: parent.height - 12px; content-width: self.width; content-height: side.preferred-height; mouse-drag-pan-enabled: false; side := VerticalLayout { width: 100%; alignment: start; padding: 14px; padding-top: 8px; spacing: 13px;
+                VerticalLayout { spacing: 2px; Caps { text: @tr("NELLA STANZA"); height: 24px; } for person in Room.people : Person { item: person; } }
+                Switch { text: @tr("Decide solo l'host"); detail: @tr("Gli altri possono proporre canzoni e votare"); on: Room.host-only; enabled: Room.host; set(on) => { Room.set-host-only(on); } }
+                Switch { text: @tr("Prima le più votate"); detail: @tr("La coda segue i voti"); on: Room.voted-first; enabled: Room.host; set(on) => { Room.set-voted-first(on); } }
+                if Room.host && Room.removed > 0 : HorizontalLayout { alignment: start; Pill { text: @tr("Riammetti chi hai rimosso ({})", Room.removed); clicked => { Room.readmit(); } } }
+                Rectangle { height: 1px; background: Theme.line; }
+                HorizontalLayout { Label { text: @tr("Il tuo ritardo"); font-size: 13px; horizontal-stretch: 1; } Small { text: Room.delay-text; } }
+                Bar { value: Room.delay; released(part) => { Room.set-delay(part); } }
+                Text { text: @tr("Vale solo per te: se in chiamata senti gli altri in ritardo, aumentalo finché la musica combacia. Per cantare insieme usa Sincronizza voci accanto al nome."); color: Theme.muted; font-size: 11.5px; wrap: word-wrap; }
+                Switch { text: @tr("Sincronizzazione precisa"); detail: @tr("Entro 0,12 s invece di 0,7 s: qualche piccolo salto in più"); on: Room.precise; set(on) => { Room.set-precise(on); } }
+                Rectangle { height: 1px; background: Theme.line; }
+                Profile { }
+                HorizontalLayout { alignment: start; Pill { text: @tr("Copia diagnostica"); clicked => { Room.diagnostics(); } } } } } }
+            Card { horizontal-stretch: 1; VerticalLayout { padding: 14px; spacing: 11px;
+                HorizontalLayout { height: 34px; Segmented { options: [Room.unread && Room.tab != 0 ? @tr("Chat") + " •" : @tr("Chat"), @tr("Prossime canzoni")]; current <=> Room.tab; chosen(index) => { if (index == 0) { Room.unread = false; } } } Rectangle { }
+                    if Player.has-song : Pill { icon: @image-url("icons/next.svg"); active: Room.skipped; text: @tr("Vota per saltare") + "  " + Room.skip-votes + "/" + Room.skip-needed; clicked => { Room.vote-skip(); } } }
+                if Room.tab == 0 : chat := Flickable { vertical-stretch: 1; mouse-drag-pan-enabled: false; content-width: self.width; content-height: max(self.height, said.preferred-height);
+                    property <length> end: self.height - said.preferred-height; changed end => { self.content-y = min(0px, self.end); } init => { self.content-y = min(0px, self.end); Room.unread = false; }
+                    said := VerticalLayout { width: 100%; alignment: start; if Room.lines == 0 : Text { text: @tr("Scrivi il primo messaggio"); color: Theme.muted; horizontal-alignment: center; height: 80px; vertical-alignment: center; } for line in Room.chat : Line { item: line; width: 100%; } } }
+                if Room.tab == 0 : HorizontalLayout { height: 40px; spacing: 8px; words := Field { horizontal-stretch: 1; placeholder: @tr("Scrivi alla stanza"); accepted(text) => { Room.say(text); self.text = ""; } } IconButton { size: 40px; filled: words.text != ""; icon: @image-url("icons/send.svg"); tip: @tr("Invia"); clicked => { Room.say(words.text); words.text = ""; } } }
+                if Room.tab == 1 && Room.coming.length == 0 : Text { vertical-stretch: 1; text: @tr("Nessuna canzone in coda"); color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+                if Room.tab == 1 && Room.coming.length > 0 : ListView { vertical-stretch: 1; mouse-drag-pan-enabled: false; for item in Room.coming : ComingRow { item: item; } } } } }
+    }
+}
+
+component Choice inherits Rectangle { in property <string> title; in property <string> detail; callback clicked(); height: 60px; border-radius: 16px; background: over.has-hover ? Theme.accent-soft : Theme.field; border-width: 1px; border-color: Theme.line;
+    VerticalLayout { alignment: center; padding-left: 16px; padding-right: 16px; spacing: 2px; Label { text: root.title; } Small { text: root.detail; } } over := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } } }
+export component VoicesLayer inherits Rectangle {
+    if Room.voice != "" : Rectangle { background: #05050AD0; TouchArea { }
+        Frame { title: @tr("Sincronizza voci"); wide: 520px; close => { Room.voice-stop(); }
+            if Room.voice == "running" : VerticalLayout { spacing: 14px;
+                Text { text: @tr("Parte {} di 3", Room.voice-step + 1) + (Room.voice-count != "" ? "  ·  " + @tr("inizia tra {}", Room.voice-count) : ""); color: Theme.accent-bright; font-size: 12.5px; font-weight: 650; }
+                Text { text: Room.voice-role == 0 ? @tr("Tocca a ogni colpo che senti nelle cuffie.") : Room.voice-role == 1 ? @tr("Di' \"ta\" a voce alta a ogni colpo: {} ti sta ascoltando.", Room.voice-partner) : @tr("Ora parla {}: tocca ogni volta che lo senti dire \"ta\" nella chiamata.", Room.voice-partner); color: Theme.text; font-size: 17px; font-weight: 600; wrap: word-wrap; }
+                Rectangle { height: 130px; border-radius: 26px; background: tap.pressed ? Theme.accent : Theme.accent-soft; border-width: 1px; border-color: Theme.accent-line; opacity: Room.voice-role == 1 ? 0.35 : 1; VerticalLayout { alignment: center; Text { text: Room.voice-role == 1 ? @tr("Parla") : @tr("Tocca qui o premi Spazio"); color: Theme.text; font-size: 16px; font-weight: 650; horizontal-alignment: center; } Text { text: Room.taps > 0 ? Room.taps : ""; color: Theme.sub; horizontal-alignment: center; } } tap := TouchArea { mouse-cursor: pointer; pointer-event(event) => { if (event.kind == PointerEventKind.down) { Room.tap(); } } } } }
+            if Room.voice == "waiting" : HorizontalLayout { spacing: 12px; VerticalLayout { alignment: center; Spinner { size: 22px; } } Text { text: @tr("Aspetto la misura di {}...", Room.voice-partner); color: Theme.sub; vertical-alignment: center; } }
+            if Room.voice == "failed" : Text { text: Room.voice-problem; color: Theme.danger; wrap: word-wrap; }
+            if Room.voice == "failed" : HorizontalLayout { alignment: end; Pill { text: @tr("Chiudi"); clicked => { Room.voice-stop(); } } }
+            if Room.voice == "done" : VerticalLayout { spacing: 9px; Text { text: @tr("Una voce impiega tempo in entrambe le direzioni: scegli chi deve sentire a tempo."); color: Theme.sub; wrap: word-wrap; }
+                Choice { title: @tr("Io sento {} a tempo", Room.voice-partner); detail: Room.voice-me; clicked => { Room.voice-apply("me"); } } Choice { title: @tr("{} sente me a tempo", Room.voice-partner); detail: Room.voice-them; clicked => { Room.voice-apply("them"); } } Choice { title: @tr("Metà e metà"); detail: Room.voice-half; clicked => { Room.voice-apply("half"); } } }
+        } }
+}

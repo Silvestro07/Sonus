@@ -66,6 +66,8 @@ impl Queue {
         self.items.insert(to.min(self.items.len()), item);
         self.index = current.and_then(|key| self.items.iter().position(|item| item.key == key));
     }
+    /// The same songs in another order (places of now).
+    pub fn arrange(&mut self, order: &[usize]) { if order.len() == self.items.len() { self.items = order.iter().map(|place| self.items[*place].clone()).collect(); self.original = self.items.clone(); } }
     pub fn clear_upcoming(&mut self) { if let Some(index) = self.index { self.items.truncate(index + 1); self.original = self.items.clone(); } }
     pub fn jump(&mut self, index: usize) -> bool { let valid = index < self.items.len(); if valid { self.index = Some(index); } valid }
 
