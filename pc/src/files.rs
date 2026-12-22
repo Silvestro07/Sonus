@@ -97,6 +97,7 @@ pub fn safe_name(text: &str, fallback: &str) -> String {
     if clean.is_empty() { fallback.into() } else { clean }
 }
 pub fn unique_path(folder: &Path, name: &str, extension: &str) -> PathBuf {
+    let extension = format!(".{}", extension.trim_start_matches('.'));
     (1..).map(|number| folder.join(if number == 1 { format!("{name}{extension}") } else { format!("{name} ({number}){extension}") })).find(|path| !path.exists()).expect("endless names")
 }
 

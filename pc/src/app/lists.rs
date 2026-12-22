@@ -153,6 +153,9 @@ impl App {
             }
             if let Some(url) = first.url.clone() { entries.push(entry(icon!("globe"), &tr("Apri su YouTube"), move |_| open_link(&url))); }
         }
+        if single { let song = first.clone(); entries.push(entry(icon!("cut"), &tr("Taglia"), move |app| app.open_cut(&song, None))); }
+        let list = songs.clone(); entries.push(entry(icon!("layers"), &tr("Crea un mix"), move |app| app.open_mix(list.clone())));
+        if single { let song = first.clone(); entries.push(entry(icon!("loop"), &tr("Loop A-B"), move |app| { if app.current().is_none_or(|now| now.id != song.id) { app.play_songs(vec![song.clone()], Some(0), None); } app.ui.global::<crate::Panel>().set_tab(1); if !app.ui.global::<crate::Player>().get_panel_open() { app.toggle_panel(None); } else { app.refresh_panel(); } })); }
         entries.push(line());
         if playlist.is_some_and(|id| id > 0) { let keys: Vec<i64> = rows.iter().map(|row| row.key).collect(); entries.push(entry(icon!("close"), &tr("Togli da questa playlist"), move |app| { let done = app.db.borrow().remove_entries(&keys); app.checked(done); app.refresh_playlists(); app.refresh_page(false); })); }
         entries.push(entry(icon!("trash"), &tr("Elimina dalla libreria"), move |app| app.delete_songs(songs.clone())).danger());

@@ -1325,3 +1325,159 @@ msgstr "Two colors"
 
 msgid "Aggiunge una seconda luce accanto al colore principale"
 msgstr "Adds a second light next to the main color"
+
+msgid "Ascolta (Spazio)"
+msgstr "Listen (Space)"
+
+msgid "Nome"
+msgstr "Name"
+
+msgid "Taglia"
+msgstr "Cut"
+
+msgid "Crea un mix"
+msgstr "Make a mix"
+
+msgid "Ascolta la selezione"
+msgstr "Play selection"
+
+msgid "Inizio qui"
+msgstr "Start here"
+
+msgid "Fine qui"
+msgstr "End here"
+
+msgid "INIZIO"
+msgstr "START"
+
+msgid "FINE"
+msgstr "END"
+
+msgid "DISSOLVENZA INIZIALE"
+msgstr "FADE IN"
+
+msgid "DISSOLVENZA FINALE"
+msgstr "FADE OUT"
+
+msgid "Tieni la selezione"
+msgstr "Keep selection"
+
+msgid "Elimina la selezione"
+msgstr "Remove selection"
+
+msgid "Sostituisci la canzone originale"
+msgstr "Replace the original song"
+
+msgid "Aggiungi canzoni"
+msgstr "Add songs"
+
+msgid "Dividi al cursore"
+msgstr "Split at cursor"
+
+msgid "Togli"
+msgstr "Remove"
+
+msgid "Rifai"
+msgstr "Redo"
+
+msgid "Magnete"
+msgstr "Snap"
+
+msgid "Vedi tutto"
+msgstr "Show all"
+
+msgid "PARTE DA"
+msgstr "STARTS AT"
+
+msgid "FINISCE A"
+msgstr "ENDS AT"
+
+msgid "POSIZIONE"
+msgstr "POSITION"
+
+msgid "VOLUME"
+msgstr "VOLUME"
+
+msgid "Dissolvenza"
+msgstr "Crossfade"
+
+msgid "Sovrapposte"
+msgstr "Overlap"
+
+msgid "Taglio netto"
+msgstr "Hard cut"
+
+msgid "secondi"
+msgstr "seconds"
+
+msgid "Applica alla scelta"
+msgstr "Apply to selected"
+
+msgid "Applica a tutte"
+msgstr "Apply to all"
+
+msgid "Salva il taglio"
+msgstr "Save cut"
+
+msgid "Crea il mix"
+msgstr "Create mix"
+
+msgid "Aggiungi {}"
+msgstr "Add {}"
+
+msgid "{} (taglio)"
+msgstr "{} (cut)"
+
+msgid "Selezione: {}"
+msgstr "Selection: {}"
+
+msgid "Preparo l'anteprima..."
+msgstr "Preparing the preview..."
+
+msgid "Sostituire la canzone?"
+msgstr "Replace the song?"
+
+msgid "Al suo posto resta la versione tagliata. Il file originale va nel Cestino."
+msgstr "The cut version takes its place. The original file goes to the Recycle Bin."
+
+msgid "Sostituisci"
+msgstr "Replace"
+
+msgid "Taglio in corso..."
+msgstr "Cutting..."
+
+msgid "Creo il mix..."
+msgstr "Creating the mix..."
+
+msgid "Preparo la canzone..."
+msgstr "Preparing the song..."
+
+msgid "File non trovato: {}"
+msgstr "File not found: {}"
+
+msgid "La selezione è troppo corta"
+msgstr "The selection is too short"
+
+msgid "Non puoi eliminare tutta la canzone"
+msgstr "You can't remove the whole song"
+
+msgid "Canzone aggiornata"
+msgstr "Song updated"
+
+msgid "Aggiungi prima una canzone"
+msgstr "Add a song first"
+
+msgid "Mix"
+msgstr "Mix"
+
+msgid "Metti il cursore dentro la canzone scelta"
+msgstr "Put the cursor inside the selected song"
+
+msgid "Scegli una canzone che ne ha un'altra prima"
+msgstr "Choose a song that has another one before it"
+
+msgid "Trascina per selezionare, rotella = zoom, Shift+rotella = scorri, doppio clic = tutto"
+msgstr "Drag to select, wheel = zoom, Shift+wheel = scroll, double click = everything"
+
+msgid "Trascina per spostare (Shift = anche le successive), i bordi per tagliare, i cerchietti per le dissolvenze. Rotella = zoom, Alt = senza magnete"
+msgstr "Drag to move (Shift = the later ones too), the edges to trim, the small circles for fades. Wheel = zoom, Alt = no snapping"

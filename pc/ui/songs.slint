@@ -27,7 +27,7 @@ export component SongRow inherits Rectangle {
         clicked => { root.click(self.control, self.shift); }
         double-clicked => { root.play(); }
     }
-    HorizontalLayout { padding-left: 10px; padding-right: 8px; spacing: 13px;
+    HorizontalLayout { padding-left: root.compact ? 4px : 10px; padding-right: root.compact ? 4px : 8px; spacing: root.compact ? 8px : 13px;
         hot := TouchArea { width: 26px; mouse-cursor: pointer; clicked => { root.play(); }
             if root.item.current && !(touch.has-hover || self.has-hover) : Playing { moving: Player.playing; }
             if !root.item.current && !(touch.has-hover || self.has-hover) : Small { text: root.number; color: Theme.muted; horizontal-alignment: center; width: 100%; height: 100%; }
@@ -39,11 +39,12 @@ export component SongRow inherits Rectangle {
         if root.wide && !root.compact : Small { text: root.item.album; width: root.album-width; }
         if root.item.badge != "" : VerticalLayout { alignment: center; Rectangle { height: 20px; border-radius: 10px; background: Theme.accent-soft; HorizontalLayout { padding-left: 9px; padding-right: 9px; Text { text: root.item.badge; font-size: 10.5px; font-weight: 650; color: Theme.accent-bright; vertical-alignment: center; } } } }
         if !root.compact : HorizontalLayout { width: 92px; alignment: end; Small { text: root.item.minutes; color: root.item.current ? Theme.accent-bright : Theme.sub; horizontal-alignment: right; } }
-        Small { text: root.item.length; width: 56px; horizontal-alignment: right; }
+        if !root.removable : Small { text: root.item.length; width: 56px; horizontal-alignment: right; }
         if !root.removable : VerticalLayout { alignment: center; IconButton { size: 32px; icon: root.item.favorite ? @image-url("icons/heart-fill.svg") : @image-url("icons/heart.svg"); active: root.item.favorite; opacity: root.item.favorite || touch.has-hover || self.has-hover ? 1 : 0; tip: @tr("Preferita"); clicked => { root.favorite(); } } }
         if !root.removable : VerticalLayout { alignment: center; more := IconButton { size: 32px; icon: @image-url("icons/more.svg"); clicked => { root.menu(self.absolute-position.x, self.absolute-position.y + 34px); } } }
-        if root.removable : VerticalLayout { alignment: center; IconButton { size: 30px; icon: @image-url("icons/close.svg"); opacity: touch.has-hover || self.has-hover ? 1 : 0; enabled: !root.item.current; tip: @tr("Togli dalla coda"); clicked => { root.remove(); } } }
-        if root.movable : VerticalLayout { alignment: center; Rectangle { width: 24px; height: 32px; Icon { source: @image-url("icons/drag.svg"); size: 16px; tint: grip.pressed ? Theme.accent-bright : Theme.muted; } } }
+        if root.removable : Rectangle { width: 40px; Small { text: root.item.length; visible: gone.opacity == 0; width: 100%; height: 100%; horizontal-alignment: right; }
+            gone := IconButton { x: parent.width - 30px; size: 30px; icon: @image-url("icons/close.svg"); opacity: (touch.has-hover || self.has-hover) && !root.item.current ? 1 : 0; enabled: !root.item.current; tip: @tr("Togli dalla coda"); clicked => { root.remove(); } } }
+        if root.movable : VerticalLayout { alignment: center; Rectangle { width: root.compact ? 18px : 24px; height: 32px; Icon { source: @image-url("icons/drag.svg"); size: 16px; tint: grip.pressed ? Theme.accent-bright : Theme.muted; } } }
     }
     grip := TouchArea { x: parent.width - 34px; width: root.movable ? 32px : 0px; mouse-cursor: grab;
         changed pressed => { if (!self.pressed) { root.dropped(self.mouse-y - self.pressed-y); } } }

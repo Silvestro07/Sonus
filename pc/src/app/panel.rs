@@ -70,6 +70,7 @@ impl App {
             }
         });
     }
+    pub fn forget_wave(&self, id: i64) { self.panel.waves.borrow_mut().retain(|wave| wave.0 != id); self.panel.shown.set(0); }
     /// Now and then: the audio of a streamed song may have arrived in the meantime.
     pub fn panel_tick(self: &Rc<Self>) { if self.ui.global::<Player>().get_panel_open() && self.ui.global::<Panel>().get_wave().size().width == 0 { self.refresh_panel(); } }
     fn choose(self: &Rc<Self>, from: f64, to: f64, on: bool) {
@@ -119,6 +120,7 @@ impl App {
             app.resume();
             app.refresh_panel();
         }));
+        panel.on_cut(self.hook(|app| if let Some(song) = app.current() { let part = match app.playback.loop_range.get() { (Some(from), Some(to)) => Some((from, to)), _ => None }; app.open_cut(&song, part); }));
         panel.on_loop_menu(self.hook3(|app, id: i32, x, y| {
             let Some(item) = app.find_loop(id as i64) else { return };
             let (renamed, updated) = (item.clone(), item.clone());

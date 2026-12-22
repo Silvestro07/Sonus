@@ -219,6 +219,17 @@ impl Database {
     /// Artist, title and address of every song, to know what is already there.
     pub fn known_songs(&self) -> Result<Vec<Song>> { self.songs("", []) }
     pub fn set_cover(&self, id: i64, cover: &str) -> Result<()> { self.connection.execute("UPDATE songs SET cover=? WHERE id=?", params![cover, id])?; Ok(()) }
+    /// What was cut from a song, and its words when they are already known.
+    pub fn set_cut(&self, id: i64, info: &serde_json::Value, lyrics: Option<&crate::lyrics::Lyrics>) -> Result<()> {
+        self.connection.execute("UPDATE songs SET cutInfo=?, lyrics=?, syncedLyrics=?, lyricsChecked=? WHERE id=?", params![info.to_string(), lyrics.map(|lyrics| &lyrics.plain), lyrics.map(|lyrics| &lyrics.synced), lyrics.is_some(), id])?;
+        Ok(())
+    }
+    /// The song now is another file; loops that begin after its end disappear.
+    pub fn replace_file(&self, id: i64, path: &str, duration: f64) -> Result<()> {
+        self.connection.execute("UPDATE songs SET path=?, duration=?, hidden=0 WHERE id=?", params![path, duration, id])?;
+        self.connection.execute("DELETE FROM loops WHERE songId=? AND startMs>=?", params![id, (duration * 1000.0) as i64])?;
+        Ok(())
+    }
     pub fn set_path(&self, id: i64, path: &str, url: Option<&str>) -> Result<()> { self.connection.execute("UPDATE songs SET path=?, url=COALESCE(?, url) WHERE id=?", params![path, url, id])?; Ok(()) }
     pub fn video_auto(&self, id: i64) -> Result<bool> { Ok(self.connection.query_row("SELECT COALESCE(videoAuto,1) FROM songs WHERE id=?", [id], |row| row.get::<_, i64>(0))? != 0) }
     pub fn set_video_auto(&self, id: i64, on: bool) -> Result<()> { self.connection.execute("UPDATE songs SET videoAuto=? WHERE id=?", params![on, id])?; Ok(()) }

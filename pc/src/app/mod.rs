@@ -1,5 +1,5 @@
 //! The running app: everything the interface shows and does goes through `App`, on the UI thread.
-pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod text; pub mod web;
+pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rows; pub mod sound; pub mod studio; pub mod text; pub mod web;
 
 use crate::{Dialog, MainWindow, Nav, Player, Popup};
 use pictures::Pictures;
@@ -14,7 +14,7 @@ pub struct App {
     pub db: RefCell<Database>, pub settings: RefCell<Settings>,
     pub engine: RefCell<Engine>, pub queue: RefCell<Queue>, pub loader: Arc<Loader>, pub youtube: Arc<YouTube>, pub downloads: Downloads,
     pub pictures: Rc<Pictures>, pub rows: Rc<Rows>, pub queue_rows: Rc<Rows>,
-    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State,
+    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State,
     menu_actions: RefCell<Vec<Option<menu::Action>>>, menu_place: Cell<(f32, f32)>, toast_timer: Timer,
     dialog_accept: RefCell<Option<dialogs::Accept>>, dialog_picture: RefCell<Option<Option<String>>>,
     history: RefCell<Vec<String>>, tick: Timer,
@@ -110,10 +110,12 @@ impl App {
         if is(Key::Escape) {
             if self.ui.global::<Popup>().get_menu_open() { self.ui.global::<Popup>().set_menu_open(false); }
             else if !self.ui.global::<Dialog>().get_kind().is_empty() { self.close_dialog(); }
+            else if self.studio_open() { return self.studio_key(key, control, shift); }
             else { return self.stage_escape(); }
             return true;
         }
         if !self.ui.global::<Dialog>().get_kind().is_empty() || self.stage_blocks_keys() { return false; }
+        if self.studio_open() { self.studio_key(key, control, shift); return true; }
         if is(Key::F11) { self.toggle_fullscreen(); return true; }
         if alt { if is(Key::LeftArrow) { self.back(); return true; } return false; }
         if is(Key::LeftArrow) || is(Key::RightArrow) {
@@ -155,6 +157,7 @@ impl App {
         self.bind_pages();
         self.bind_stage();
         self.bind_web();
+        self.bind_studio();
         self.ui.global::<crate::Songs>().set_items(ModelRc::from(self.rows.clone()));
         self.ui.global::<crate::Queue>().set_items(ModelRc::from(self.queue_rows.clone()));
     }
@@ -238,7 +241,7 @@ pub fn run() -> anyhow::Result<()> {
     let app = Rc::new(App {
         rows: Rows::new(pictures.clone(), false), queue_rows: Rows::new(pictures.clone(), true), pictures, ui, paths, runtime,
         db: RefCell::new(db), settings: RefCell::new(settings), engine: RefCell::new(Engine::new()), queue: RefCell::default(), loader, youtube, downloads,
-        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(),
+        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(),
         menu_actions: RefCell::default(), menu_place: Cell::default(), toast_timer: Timer::default(), dialog_accept: RefCell::default(), dialog_picture: RefCell::default(),
         history: RefCell::default(), tick: Timer::default(),
     });
@@ -290,6 +293,12 @@ fn debug_script(app: &Rc<App>) {
                 }
                 "type" => for letter in value.chars() { let text: slint::SharedString = letter.into(); app.ui.window().dispatch_event(WindowEvent::KeyPressed { text: text.clone() }); app.ui.window().dispatch_event(WindowEvent::KeyReleased { text }); },
                 "state" => { let player = app.ui.global::<Player>(); eprintln!("STATE page={} song={} time={} playing={} loading={} rows={} queue={} toast={}", app.page(), player.get_title(), player.get_time(), player.get_playing(), player.get_loading(), slint::Model::row_count(&*app.rows), app.queue.borrow().items.len(), app.ui.global::<Popup>().get_toast()); }
+                "cut" => { let song = app.db.borrow().all_songs().unwrap_or_default().into_iter().find(|song| song.stream_target().is_none()); if let Some(song) = song { app.open_cut(&song, None); } }
+                "mix" => { let songs = app.db.borrow().all_songs().unwrap_or_default().into_iter().filter(|song| song.stream_target().is_none()).take(3).collect(); app.open_mix(songs); }
+                "studio" => eprintln!("STUDIO {}", app.debug_studio()),
+                "press" => { let key: slint::SharedString = if value == "space" { " ".into() } else { value.as_str().into() }; app.key(&key, false, false, false); }
+                "drag" => { let point = |a: usize| slint::LogicalPosition::new(numbers.get(a).copied().unwrap_or(0.0), numbers.get(a + 1).copied().unwrap_or(0.0)); let window = app.ui.window(); let (from, to) = (point(0), point(2)); window.dispatch_event(WindowEvent::PointerMoved { position: from }); window.dispatch_event(WindowEvent::PointerPressed { position: from, button: PointerEventButton::Left }); for step in 1..=10 { let part = step as f32 / 10.0; window.dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) }); } window.dispatch_event(WindowEvent::PointerReleased { position: to, button: PointerEventButton::Left }); }
+                "studiosave" => app.ui.global::<crate::Studio>().invoke_save(),
                 "web" => eprintln!("WEB {}", app.debug_web()),
                 "search" => app.search_for(&value),
                 "import" => app.ui.global::<crate::Web>().invoke_import(),

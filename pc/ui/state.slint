@@ -166,3 +166,17 @@ export global Web {
     callback typed(); callback search(); callback set-tab(int); callback play(int); callback menu(int, length, length); callback add(int); callback download(int); callback check(int); callback play-all(bool); callback import(); callback tile(int, int); callback tile-menu(int, int, length, length); callback more-tile(int, int); callback refresh(); callback next-doubt();
 }
 export global Quick { in-out property <bool> open; in-out property <string> query; in property <[QuickItem]> items; in-out property <int> chosen; callback typed(); callback run(int); callback close(); }
+export struct PieceItem { id: int, title: string, tint: color, at: float, long: float, lane: int, picture: image, fade-in: float, fade-out: float, selected: bool } // times in milliseconds
+export struct PickItem { title: string, detail: string, picture: image, on: bool }
+export global Studio {
+    in-out property <string> kind; // "", cut, mix
+    in property <string> title; in property <string> note; in property <bool> busy; in property <bool> playing; in property <string> clock;
+    in-out property <string> name; in-out property <int> format; in property <float> total; in property <float> cursor; in-out property <float> from; in-out property <float> span: 1;
+    in property <image> wave; in property <float> a; in property <float> b; in-out property <string> start; in-out property <string> end; in property <string> selection; in-out property <int> keep; in-out property <string> fade-in; in-out property <string> fade-out; in-out property <bool> replace;
+    in property <[PieceItem]> pieces; in property <int> lanes: 2; in property <float> guide: -1; in-out property <bool> snap: true; in property <bool> can-undo; in property <bool> can-redo; in property <string> chosen; in-out property <string> at; in-out property <string> volume; in-out property <int> join; in-out property <string> lasts: "3";
+    in-out property <bool> picking; in-out property <string> filter; in property <[PickItem]> songs; in property <int> picked;
+    callback close(); callback save(); callback toggle(); callback play-selection(); callback seek(float); callback zoom(float, float); callback scroll(float); callback fit();
+    callback select(float, float); callback edge(bool); callback times(); callback step(string, int); callback apply(string);
+    callback grab(int, int); callback drag(float, bool, bool); callback drop(); callback add(); callback split(); callback remove(); callback undo(); callback redo(); callback join-one(); callback join-all();
+    callback filter-changed(); callback pick(int); callback pick-done(bool);
+}
