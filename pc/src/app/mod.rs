@@ -1,5 +1,5 @@
 //! The running app: everything the interface shows and does goes through `App`, on the UI thread.
-pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rooms; pub mod rows; pub mod shared; pub mod sound; pub mod studio; pub mod system; pub mod text; pub mod web;
+pub mod account; pub mod dialogs; pub mod home; pub mod lists; pub mod menu; pub mod nowplaying; pub mod pages; pub mod panel; pub mod pictures; pub mod playback; pub mod rooms; pub mod rows; pub mod shared; pub mod sound; pub mod studio; pub mod system; pub mod text; pub mod web;
 
 use crate::{Dialog, MainWindow, Nav, Player, Popup};
 use pictures::Pictures;
@@ -14,7 +14,7 @@ pub struct App {
     pub db: RefCell<Database>, pub settings: RefCell<Settings>,
     pub engine: RefCell<Engine>, pub queue: RefCell<Queue>, pub loader: Arc<Loader>, pub youtube: Arc<YouTube>, pub downloads: Downloads,
     pub pictures: Rc<Pictures>, pub rows: Rc<Rows>, pub queue_rows: Rc<Rows>,
-    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State, pub system: system::State, pub room: rooms::State, pub shared: shared::State,
+    pub playback: playback::State, pub list: lists::State, pub home: home::State, pub panel: panel::State, pub sound: sound::State, pub pages: pages::State, pub stage_state: nowplaying::State, pub web_state: web::State, pub studio_state: studio::State, pub system: system::State, pub room: rooms::State, pub shared: shared::State, pub account: account::State,
     menu_actions: RefCell<Vec<Option<menu::Action>>>, menu_place: Cell<(f32, f32)>, toast_timer: Timer,
     dialog_accept: RefCell<Option<dialogs::Accept>>, dialog_picture: RefCell<Option<Option<String>>>,
     history: RefCell<Vec<String>>, tick: Timer,
@@ -92,6 +92,7 @@ impl App {
             "downloads" => self.refresh_jobs(),
             "settings" => self.refresh_settings(),
             "rooms" => self.people_shown(),
+            "account" => self.account_shown(),
             "equalizer" => self.equalizer_shown(),
             _ => {}
         }
@@ -161,6 +162,7 @@ impl App {
         self.bind_web();
         self.bind_studio();
         self.bind_room();
+        self.bind_account();
         self.ui.global::<crate::Songs>().set_items(ModelRc::from(self.rows.clone()));
         self.ui.global::<crate::Queue>().set_items(ModelRc::from(self.queue_rows.clone()));
     }
@@ -176,6 +178,7 @@ impl App {
         self.engine.borrow_mut().unload();
         let _ = self.youtube.save_links();
         let _ = self.ui.hide();
+        self.last_sync();
         let connected = self.in_room();
         self.leave_room();
         // The goodbye has to reach the server before the program ends
@@ -254,7 +257,7 @@ pub fn run() -> anyhow::Result<()> {
     let app = Rc::new(App {
         rows: Rows::new(pictures.clone(), false), queue_rows: Rows::new(pictures.clone(), true), pictures, ui, paths, runtime,
         db: RefCell::new(db), settings: RefCell::new(settings), engine: RefCell::new(Engine::new()), queue: RefCell::default(), loader, youtube, downloads,
-        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(), system: Default::default(), room: Default::default(), shared: Default::default(),
+        playback: Default::default(), list: Default::default(), home: Default::default(), panel: Default::default(), sound: Default::default(), pages: Default::default(), stage_state: Default::default(), web_state: Default::default(), studio_state: Default::default(), system: Default::default(), room: Default::default(), shared: Default::default(), account: Default::default(),
         menu_actions: RefCell::default(), menu_place: Cell::default(), toast_timer: Timer::default(), dialog_accept: RefCell::default(), dialog_picture: RefCell::default(),
         history: RefCell::default(), tick: Timer::default(),
     });
@@ -312,6 +315,7 @@ fn debug_script(app: &Rc<App>) {
                 "state" => { let player = app.ui.global::<Player>(); eprintln!("STATE page={} song={} time={} playing={} loading={} rows={} queue={} toast={}", app.page(), player.get_title(), player.get_time(), player.get_playing(), player.get_loading(), slint::Model::row_count(&*app.rows), app.queue.borrow().items.len(), app.ui.global::<Popup>().get_toast()); }
                 "cut" => { let song = app.db.borrow().all_songs().unwrap_or_default().into_iter().find(|song| song.stream_target().is_none()); if let Some(song) = song { app.open_cut(&song, None); } }
                 "mix" => { let songs = app.db.borrow().all_songs().unwrap_or_default().into_iter().filter(|song| song.stream_target().is_none()).take(3).collect(); app.open_mix(songs); }
+                "account" => { let ui = app.ui.global::<crate::AccountPage>(); let parts: Vec<&str> = value.split('|').collect(); match parts[..] { [mode, name, password] => { ui.set_mode(mode.parse().unwrap_or(0)); ui.invoke_submit(name.into(), password.into(), Default::default()); } _ => eprintln!("ACCOUNT {}", app.debug_account()) } }
                 "room" => { let mut words = value.splitn(2, ' '); let (what, rest) = (words.next().unwrap_or_default(), words.next().unwrap_or_default()); let room = app.ui.global::<crate::Room>(); match what { "create" => room.invoke_create(rest.into()), "joinfile" => { let code = std::fs::read_to_string(rest).unwrap_or_default(); app.open_code(&code); } "codefile" => std::fs::write(rest, room.get_code().as_str()).expect("code"), "say" => room.invoke_say(rest.into()), "hostonly" => room.invoke_set_host_only(rest == "1"), "votedfirst" => room.invoke_set_voted_first(rest == "1"), "vote" => { use slint::Model; let key = room.get_coming().row_data(rest.parse().unwrap_or(0)).map(|item| item.key).unwrap_or_default(); room.invoke_vote(key); } "skip" => room.invoke_vote_skip(), "play" => { let songs: Vec<_> = app.db.borrow().all_songs().unwrap_or_default().into_iter().filter(|song| song.stream_target().is_none()).take(4).collect(); app.play_songs(songs, Some(0), Some(false)); } "toggle" => app.toggle(), "next" => app.next(), "sharefile" => { app.share_playlist(1); let shared = app.db.borrow().shared_playlists().unwrap_or_default(); std::fs::write(rest, &shared[0].1).expect("code"); } "shared" => for (id, _, _) in app.db.borrow().shared_playlists().unwrap_or_default() { let entries = app.db.borrow().entries(id).unwrap_or_default(); eprintln!("SHARED {} {} {:?}", app.playlist_name(id), entries.len(), entries.iter().map(|entry| entry.song.title.chars().take(9).collect::<String>()).collect::<Vec<_>>()); } "dropfirst" => { let shared = app.db.borrow().shared_playlists().unwrap_or_default(); let first = app.db.borrow().entries(shared[0].0).unwrap_or_default()[0].id; app.db.borrow_mut().remove_entries(&[first]).expect("remove"); app.db.borrow().edit_playlist(shared[0].0, "Rinominata da B", "", None).expect("rename"); } "suggest" => { let songs = app.db.borrow().all_songs().unwrap_or_default().into_iter().take(1).collect(); app.add_to_queue(songs); } "leave" => room.invoke_leave(), "tab" => room.set_tab(rest.parse().unwrap_or(0)), "share" => app.share_playlist(rest.parse().unwrap_or(1)), "voices" => { use slint::Model; let other = room.get_people().iter().find(|person| !person.me).map(|person| person.id).unwrap_or_default(); room.invoke_voices(other); } _ => eprintln!("ROOM {} {}", app.room_report(), app.debug_room()) } }
                 "mini" => if app.mini_open() { app.show_window(); } else { app.open_mini(); },
                 "minishot" => app.mini_shot(&value),

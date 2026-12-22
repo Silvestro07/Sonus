@@ -1,0 +1,42 @@
+import { Theme, Card, Icon, Small, Caps, Title, Huge, Pill, Field, Segmented, Spinner, IconButton } from "widgets.slint";
+import { AccountPage } from "state.slint";
+
+component Benefit inherits HorizontalLayout { in property <image> icon; in property <string> title; in property <string> text; spacing: 14px;
+    VerticalLayout { alignment: start; Rectangle { width: 40px; height: 40px; border-radius: 14px; background: Theme.accent-soft; Icon { source: root.icon; size: 19px; tint: Theme.accent-bright; } } }
+    VerticalLayout { horizontal-stretch: 1; spacing: 2px; alignment: center; Text { text: root.title; color: Theme.text; font-size: 14px; font-weight: 650; } Text { text: root.text; color: Theme.sub; font-size: 12.5px; wrap: word-wrap; } } }
+
+export component AccountScreen inherits Flickable { content-width: self.width; content-height: max(self.height, all.preferred-height); mouse-drag-pan-enabled: false;
+    all := VerticalLayout { in-out property <string> typed; width: 100%; alignment: start; spacing: Theme.gap;
+        VerticalLayout { padding-left: 4px; Caps { text: @tr("IL TUO ACCOUNT"); height: 20px; } Huge { height: 40px; text: AccountPage.name != "" ? AccountPage.name : @tr("La tua musica su ogni PC"); } }
+        if AccountPage.code != "" : Card { VerticalLayout { padding: 22px; spacing: 12px;
+            Title { text: @tr("Salva il codice di recupero"); height: 24px; }
+            Text { text: @tr("Se dimentichi la password, questo codice è l'unico modo per rientrare: nessun altro può leggere i tuoi dati, nemmeno chi gestisce Sonus. Scrivilo o salvalo in un posto sicuro."); color: Theme.sub; font-size: 13px; wrap: word-wrap; }
+            Rectangle { height: 58px; border-radius: 18px; background: Theme.accent-soft; border-width: 1px; border-color: Theme.accent-line; Text { text: AccountPage.code; color: Theme.text; font-size: 21px; font-weight: 700; letter-spacing: 1.5px; } }
+            HorizontalLayout { alignment: end; spacing: 9px; Pill { icon: @image-url("icons/copy.svg"); text: @tr("Copia"); clicked => { AccountPage.copy-code(); } } Pill { primary: true; text: @tr("L'ho salvato"); clicked => { AccountPage.code = ""; } } } } }
+        if AccountPage.name == "" : HorizontalLayout { spacing: Theme.gap;
+            Card { width: 420px; VerticalLayout { padding: 24px; spacing: 12px; alignment: start;
+                HorizontalLayout { alignment: start; Segmented { options: [@tr("Accedi"), @tr("Crea account")]; current: AccountPage.mode; chosen(index) => { AccountPage.mode = index; AccountPage.problem = ""; } } }
+                Rectangle { height: 2px; }
+                name := Field { placeholder: @tr("Nome"); icon: @image-url("icons/user.svg"); accepted => { secret.focus(); } }
+                if AccountPage.mode == 2 : code := Field { placeholder: @tr("Codice di recupero"); text <=> all.typed; accepted => { secret.focus(); } }
+                secret := Field { placeholder: AccountPage.mode == 2 ? @tr("Nuova password") : @tr("Password"); secret: true; accepted => { AccountPage.submit(name.text, secret.text, all.typed); } }
+                if AccountPage.problem != "" : Text { text: AccountPage.problem; color: Theme.danger; font-size: 12.5px; wrap: word-wrap; }
+                HorizontalLayout { spacing: 12px; Pill { height: 42px; border-radius: 21px; primary: true; enabled: !AccountPage.busy; text: AccountPage.mode == 0 ? @tr("Accedi") : AccountPage.mode == 1 ? @tr("Crea account") : @tr("Cambia password ed entra"); clicked => { AccountPage.submit(name.text, secret.text, all.typed); } } if AccountPage.busy : VerticalLayout { alignment: center; Spinner { size: 20px; } } Rectangle { } }
+                HorizontalLayout { alignment: start; forgot := TouchArea { width: words.preferred-width; height: 22px; mouse-cursor: pointer; clicked => { AccountPage.mode = AccountPage.mode == 2 ? 0 : 2; AccountPage.problem = ""; } words := Text { text: AccountPage.mode == 2 ? @tr("Torna all'accesso") : @tr("Password dimenticata?"); color: forgot.has-hover ? Theme.text : Theme.sub; font-size: 12.5px; vertical-alignment: center; } } } } }
+            Card { horizontal-stretch: 1; VerticalLayout { padding: 26px; spacing: 20px; alignment: center;
+                Benefit { icon: @image-url("icons/refresh.svg"); title: @tr("Playlist e preferiti ovunque"); text: @tr("Le modifiche fatte su un PC arrivano da sole sugli altri."); }
+                Benefit { icon: @image-url("icons/chart.svg"); title: @tr("Statistiche complete"); text: @tr("I minuti ascoltati su ogni PC si sommano."); }
+                Benefit { icon: @image-url("icons/user.svg"); title: @tr("Solo nome e password"); text: @tr("Niente email. I dati sono cifrati prima di partire: sul server nessuno può leggerli."); } } } }
+        if AccountPage.name != "" : Card { HorizontalLayout { padding: 22px; spacing: 14px;
+            VerticalLayout { alignment: center; Rectangle { width: 46px; height: 46px; border-radius: 16px; background: Theme.accent-soft; if AccountPage.syncing : Spinner { size: 22px; } if !AccountPage.syncing : Icon { source: AccountPage.failed ? @image-url("icons/info.svg") : @image-url("icons/check.svg"); size: 22px; tint: AccountPage.failed ? Theme.danger : Theme.accent-bright; } } }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 2px; Text { text: AccountPage.status; color: Theme.text; font-size: 15px; font-weight: 650; wrap: word-wrap; } Small { text: @tr("Playlist, preferiti e minuti ascoltati"); } }
+            VerticalLayout { alignment: center; Pill { icon: @image-url("icons/refresh.svg"); text: @tr("Sincronizza ora"); enabled: !AccountPage.syncing; clicked => { AccountPage.sync(); } } }
+            VerticalLayout { alignment: center; Pill { text: @tr("Disconnetti"); clicked => { AccountPage.log-out(); } } } } }
+        if AccountPage.name != "" : Card { VerticalLayout { padding: 22px; spacing: 12px;
+            Title { text: @tr("Password"); height: 24px; }
+            Small { text: @tr("Cambiandola ricevi un nuovo codice di recupero e gli altri PC dovranno accedere di nuovo."); }
+            HorizontalLayout { spacing: 10px; old := Field { horizontal-stretch: 1; secret: true; placeholder: @tr("Password attuale"); } new := Field { horizontal-stretch: 1; secret: true; placeholder: @tr("Nuova password"); accepted => { AccountPage.change-password(old.text, new.text); } } }
+            if AccountPage.problem != "" : Text { text: AccountPage.problem; color: Theme.danger; font-size: 12.5px; wrap: word-wrap; }
+            HorizontalLayout { spacing: 10px; Pill { primary: true; enabled: !AccountPage.busy && old.text != "" && new.text != ""; text: @tr("Cambia password"); clicked => { AccountPage.change-password(old.text, new.text); } } if AccountPage.busy : VerticalLayout { alignment: center; Spinner { size: 20px; } } Rectangle { } Pill { danger: true; enabled: old.text != "" && !AccountPage.busy; text: @tr("Elimina account"); clicked => { AccountPage.erase(old.text); } } } } }
+    }
+}

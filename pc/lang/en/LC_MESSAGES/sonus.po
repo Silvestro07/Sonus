@@ -1952,3 +1952,135 @@ msgstr "Code: {}"
 
 msgid "Lascia"
 msgstr "Leave"
+
+msgid "IL TUO ACCOUNT"
+msgstr "YOUR ACCOUNT"
+
+msgid "La tua musica su ogni PC"
+msgstr "Your music on every PC"
+
+msgid "Salva il codice di recupero"
+msgstr "Save the recovery code"
+
+msgid "Se dimentichi la password, questo codice è l'unico modo per rientrare: nessun altro può leggere i tuoi dati, nemmeno chi gestisce Sonus. Scrivilo o salvalo in un posto sicuro."
+msgstr "If you forget the password, this code is the only way back in: nobody else can read your data, not even the people who run Sonus. Write it down or keep it somewhere safe."
+
+msgid "L'ho salvato"
+msgstr "I saved it"
+
+msgid "Accedi"
+msgstr "Sign in"
+
+msgid "Crea account"
+msgstr "Create account"
+
+msgid "Codice di recupero"
+msgstr "Recovery code"
+
+msgid "Nuova password"
+msgstr "New password"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Cambia password ed entra"
+msgstr "Change password and sign in"
+
+msgid "Torna all'accesso"
+msgstr "Back to sign in"
+
+msgid "Password dimenticata?"
+msgstr "Forgot your password?"
+
+msgid "Playlist e preferiti ovunque"
+msgstr "Playlists and favorites everywhere"
+
+msgid "Le modifiche fatte su un PC arrivano da sole sugli altri."
+msgstr "What you change on one PC reaches the others by itself."
+
+msgid "Statistiche complete"
+msgstr "Complete stats"
+
+msgid "I minuti ascoltati su ogni PC si sommano."
+msgstr "The minutes you listen to on every PC add up."
+
+msgid "Solo nome e password"
+msgstr "Just a name and a password"
+
+msgid "Niente email. I dati sono cifrati prima di partire: sul server nessuno può leggerli."
+msgstr "No email. Your data is encrypted before it leaves: nobody can read it on the server."
+
+msgid "Playlist, preferiti e minuti ascoltati"
+msgstr "Playlists, favorites and listened minutes"
+
+msgid "Sincronizza ora"
+msgstr "Sync now"
+
+msgid "Cambiandola ricevi un nuovo codice di recupero e gli altri PC dovranno accedere di nuovo."
+msgstr "Changing it gives you a new recovery code, and your other PCs will have to sign in again."
+
+msgid "Password attuale"
+msgstr "Current password"
+
+msgid "Cambia password"
+msgstr "Change password"
+
+msgid "Elimina account"
+msgstr "Delete account"
+
+msgid "Non riesco a raggiungere il server: controlla la connessione"
+msgstr "I can't reach the server: check your connection"
+
+msgid "Nome o password sbagliati"
+msgstr "Wrong name or password"
+
+msgid "Questo nome è già preso: provane un altro"
+msgstr "This name is taken: try another one"
+
+msgid "Il nome può avere da 3 a 24 lettere, numeri, spazi, punti e trattini"
+msgstr "The name can have 3 to 24 letters, numbers, spaces, dots and dashes"
+
+msgid "Troppi tentativi: riprova tra {} minuti"
+msgstr "Too many tries: try again in {} minutes"
+
+msgid "Accedi di nuovo per continuare a sincronizzare"
+msgstr "Sign in again to keep syncing"
+
+msgid "Lo spazio dell'account è pieno"
+msgstr "The account's space is full"
+
+msgid "Il server non risponde bene: riprova tra poco"
+msgstr "The server is having trouble: try again soon"
+
+msgid "Uscire dall'account?"
+msgstr "Sign out?"
+
+msgid "Le playlist e i preferiti restano su questo PC, ma non si sincronizzeranno più."
+msgstr "Playlists and favorites stay on this PC, but they will no longer sync."
+
+msgid "Eliminare l'account?"
+msgstr "Delete the account?"
+
+msgid "Playlist, preferiti e ascolti salvati online verranno cancellati per sempre. Quello che c'è su questo PC resta."
+msgstr "Playlists, favorites and listens saved online will be deleted forever. What is on this PC stays."
+
+msgid "Account eliminato"
+msgstr "Account deleted"
+
+msgid "Compila tutti i campi"
+msgstr "Fill in every field"
+
+msgid "La password deve avere almeno 8 caratteri"
+msgstr "The password needs at least 8 characters"
+
+msgid "Password cambiata"
+msgstr "Password changed"
+
+msgid "Sincronizzo..."
+msgstr "Syncing..."
+
+msgid "Sincronizzato {}"
+msgstr "Synced {}"
+
+msgid "Disconnetti"
+msgstr "Sign out"

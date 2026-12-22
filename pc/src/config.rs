@@ -3,6 +3,8 @@ use anyhow::Result;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 
+/// Where accounts live (see server/). Empty: no accounts.
+pub const ACCOUNTS: &str = "";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Clone, Debug)]

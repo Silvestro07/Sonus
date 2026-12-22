@@ -1,5 +1,5 @@
 import { Theme, Icon, IconButton } from "widgets.slint";
-import { Nav, Player, Songs, Queue, Home, Popup, Panel, Sound, Stats, Jobs, Options, Picker, Stage, Finder, Web, Quick, Studio, Room } from "state.slint";
+import { Nav, Player, Songs, Queue, Home, Popup, Panel, Sound, Stats, Jobs, Options, Picker, Stage, Finder, Web, Quick, Studio, Room, AccountPage } from "state.slint";
 import { Sidebar, PlayerBar, MenuLayer } from "shell.slint";
 import { HomePage } from "home.slint";
 import { SongsPage } from "songs.slint";
@@ -9,11 +9,12 @@ import { DownloadsPage, StatsPage, EqualizerPage, SettingsPage } from "pages.sli
 import { SearchPage, WebPage, DiscoverPage, QuickLayer } from "web.slint";
 import { MiniWindow, Tray } from "mini.slint";
 export { MiniWindow, Tray }
+import { AccountScreen } from "account.slint";
 import { RoomsPage, VoicesLayer } from "room.slint";
 import { StudioLayer } from "studio.slint";
 import { NowPlayingPage, FullscreenView, FinderLayer } from "nowplaying.slint";
 import { Dialog, DialogLayer } from "dialogs.slint";
-export { Theme, Dialog, Nav, Player, Songs, Queue, Home, Popup, Panel, Sound, Stats, Jobs, Options, Picker, Stage, Finder, Web, Quick, Studio, Room }
+export { Theme, Dialog, Nav, Player, Songs, Queue, Home, Popup, Panel, Sound, Stats, Jobs, Options, Picker, Stage, Finder, Web, Quick, Studio, Room, AccountPage }
 
 export component MainWindow inherits Window {
     title: Player.has-song ? Player.title + " · " + Player.artist : "Sonus";
@@ -44,6 +45,7 @@ export component MainWindow inherits Window {
                     if Nav.page == "nowplaying" : NowPlayingPage { width: 100%; height: 100%; }
                     if Nav.page == "search" : SearchPage { width: 100%; height: 100%; }
                     if Nav.page == "web" : WebPage { width: 100%; height: 100%; }
+                    if Nav.page == "account" : AccountScreen { width: 100%; height: 100%; }
                     if Nav.page == "rooms" : RoomsPage { width: 100%; height: 100%; }
                     if Nav.page == "discover" : DiscoverPage { width: 100%; height: 100%; }
                     if Nav.page == "downloads" : DownloadsPage { width: 100%; height: 100%; }

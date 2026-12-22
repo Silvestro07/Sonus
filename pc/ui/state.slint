@@ -13,7 +13,7 @@ export global Nav {
     in property <[PlaylistItem]> playlists;
     in property <int> downloads;
     in property <string> room; // code of the joined room
-    in property <int> room-people;
+    in property <int> room-people; in property <bool> accounts; in property <string> account;
     callback go(string);
     callback open-playlist(int);
     callback playlist-menu(int, length, length);
@@ -195,3 +195,5 @@ export global Room {
     callback set-delay(float); callback set-precise(bool); callback say(string); callback take(string); callback vote(string); callback vote-skip(); callback save-name(string); callback choose-photo(); callback remove-photo();
     callback voices(string); callback tap(); callback voice-apply(string); callback voice-stop(); callback diagnostics();
 }
+export global AccountPage { in property <string> name; in property <string> status; in property <bool> syncing; in property <bool> failed; in property <bool> busy; in-out property <string> problem; in-out property <string> code; in-out property <int> mode;
+    callback submit(string, string, string); callback sync(); callback change-password(string, string); callback log-out(); callback erase(string); callback copy-code(); }

@@ -9,9 +9,11 @@ name = "sonus"
 path = "src/lib.rs"
 
 [dependencies]
+argon2 = "0.5"
 anyhow = "1"
 base64 = "0.23.1"
 cpal = "0.18"
+chacha20poly1305 = "0.10"
 flate2 = "1.1.11"
 getrandom = "0.4.4"
 image = "0.25.10"
@@ -33,7 +35,7 @@ tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring
 trash = "5.4.2"
 unicode-normalization = "0.1.26"
 ureq = { version = "3", default-features = false, features = ["native-tls", "gzip", "json"] }
-windows = { version = "0.101.0", features = ["Win32_Media_MediaFoundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct3D", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Dxgi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_Foundation", "Win32_System_Variant", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_Graphics_Dwm", "Win32_System_WinRT", "Win32_System_Pipes", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_IO", "Media", "Foundation", "Storage_Streams", "ApplicationModel_DataTransfer"] }
+windows = { version = "0.101.0", features = ["Win32_Media_MediaFoundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct3D", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Dxgi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_Foundation", "Win32_System_Variant", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_Graphics_Dwm", "Win32_System_WinRT", "Win32_System_Pipes", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_IO", "Media", "Foundation", "Storage_Streams", "ApplicationModel_DataTransfer"] }
 windows-core = "0.101.0"
 
 [dev-dependencies]
@@ -55,6 +57,11 @@ opt-level = 0
 debug = false
 [profile.dev.package.realfft]
 opt-level = 2
+
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
 
 [build-dependencies]
 slint-build = "1.19.1"

@@ -30,7 +30,7 @@ export component DialogLayer inherits Rectangle {
         if Dialog.kind == "confirm" : Frame { title: Dialog.title; close => { Dialog.cancelled(); }
             Text { text: Dialog.text; color: Theme.sub; font-size: 13.5px; wrap: word-wrap; }
             if Dialog.option-shown : HorizontalLayout { spacing: 12px; Label { text: Dialog.note; horizontal-stretch: 1; wrap: word-wrap; } Toggle { checked <=> Dialog.option; } }
-            HorizontalLayout { alignment: end; spacing: 10px; Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } Pill { text: Dialog.confirm; primary: !Dialog.danger; danger: Dialog.danger; clicked => { Dialog.accepted(); } } }
+            HorizontalLayout { alignment: end; spacing: 10px; if Dialog.confirm != @tr("Ho capito") : Pill { text: @tr("Annulla"); clicked => { Dialog.cancelled(); } } Pill { text: Dialog.confirm; primary: !Dialog.danger; danger: Dialog.danger; clicked => { Dialog.accepted(); } } }
         }
         if Dialog.kind == "playlist" || Dialog.kind == "song" : Frame { title: Dialog.title; wide: 560px; close => { Dialog.cancelled(); }
             HorizontalLayout { spacing: 20px;

@@ -69,6 +69,7 @@ export component Sidebar inherits Card {
             IconButton { size: 28px; icon: @image-url("icons/plus.svg"); tip: @tr("Nuova playlist"); clicked => { Nav.new-playlist(); } } }
         ListView { vertical-stretch: 1; mouse-drag-pan-enabled: false;
             for item[index] in Nav.playlists : PlaylistRow { item: item; index: index; } }
+        if Nav.accounts : NavItem { icon: @image-url("icons/user.svg"); text: Nav.account != "" ? Nav.account : @tr("Accedi"); page: "account"; }
         NavItem { icon: @image-url("icons/settings.svg"); text: @tr("Impostazioni"); page: "settings"; }
     }
 }

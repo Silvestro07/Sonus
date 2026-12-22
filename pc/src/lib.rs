@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 
 pub mod log;
+pub mod account;
 pub mod config;
 pub mod db;
 pub mod stats;
@@ -24,5 +25,6 @@ pub mod discord;
 pub mod migration;
 pub mod mixing;
 pub mod release;
+pub mod versions;
 pub mod web;
 pub mod desktop;

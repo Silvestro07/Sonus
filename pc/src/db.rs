@@ -33,6 +33,22 @@ CREATE TABLE IF NOT EXISTS listens (
     plays INTEGER NOT NULL DEFAULT 1, estimated INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idxListensTime ON listens(startedAt);
 CREATE INDEX IF NOT EXISTS idxListensSong ON listens(songId);
+-- What the account server has: content is the last version both sides knew
+CREATE TABLE IF NOT EXISTS syncDocs (id TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, content TEXT, playlistId INTEGER);
+";
+
+/// Temporary: counts the edits of this run.
+const COUNTED: &str = "
+CREATE TEMP TABLE edits (count INTEGER);
+INSERT INTO edits VALUES (0);
+CREATE TEMP TRIGGER editA AFTER INSERT ON playlists BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editB AFTER UPDATE ON playlists BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editC AFTER DELETE ON playlists BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editD AFTER INSERT ON playlistSongs BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editE AFTER UPDATE ON playlistSongs BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editF AFTER DELETE ON playlistSongs BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editG AFTER UPDATE OF favorite, title, artist, album, url ON songs BEGIN UPDATE edits SET count=count+1; END;
+CREATE TEMP TRIGGER editH AFTER INSERT ON songs WHEN NEW.favorite=1 BEGIN UPDATE edits SET count=count+1; END;
 ";
 
 const ADDED_COLUMNS: &[(&str, &str, &str)] = &[
@@ -42,7 +58,7 @@ const ADDED_COLUMNS: &[(&str, &str, &str)] = &[
     ("songs", "songRate", "REAL DEFAULT 1.0"), ("songs", "keepPitch", "INTEGER DEFAULT 1"),
     ("songs", "reverbWet", "REAL DEFAULT 0"), ("songs", "reverbSize", "REAL DEFAULT 1.8"),
     ("songs", "hidden", "INTEGER DEFAULT 0"), ("songs", "bassBoost", "REAL DEFAULT 0"),
-    ("playlistSongs", "shareKey", "TEXT"),
+    ("playlistSongs", "shareKey", "TEXT"), ("listens", "device", "TEXT"),
 ];
 
 const SONG: &str = "s.id, s.path, s.title, s.artist, s.album, s.duration, s.cover, s.source, s.url, s.addedAt, \
@@ -104,6 +120,7 @@ impl Database {
         }
         connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;")?;
         Self::migrate(&mut connection)?;
+        connection.execute_batch(COUNTED)?;
         Ok(Self { connection })
     }
 
@@ -222,8 +239,8 @@ impl Database {
     pub fn find_song(&self, title: &str, artist: &str) -> Result<Option<Song>> {
         Ok(self.songs("WHERE lower(s.title)=lower(?1) AND (?2='' OR lower(s.artist) LIKE lower(?3)) ORDER BY (s.path LIKE 'stream:%'), s.hidden LIMIT 1", [title.trim(), artist.trim(), &format!("%{}%", artist.trim())])?.pop())
     }
-    /// Goes up with every change of the library.
-    pub fn changes(&self) -> u64 { self.connection.total_changes() }
+    /// Goes up with every change of playlists, favourites and song names (not while listening).
+    pub fn changes(&self) -> i64 { self.connection.query_row("SELECT count FROM edits", [], |row| row.get(0)).unwrap_or(0) }
     /// (playlist, code, last version everybody had)
     pub fn shared_playlists(&self) -> Result<Vec<(i64, String, Option<serde_json::Value>)>> {
         let mut statement = self.connection.prepare_cached("SELECT h.playlistId, h.code, h.snapshot FROM sharedPlaylists h JOIN playlists p ON p.id=h.playlistId")?;
@@ -332,7 +349,7 @@ impl Database {
     pub fn order_entries(&mut self, entries: &[i64]) -> Result<()> { self.reorder("playlistSongs", entries) }
     pub fn order_playlists(&mut self, playlists: &[i64]) -> Result<()> { self.reorder("playlists", playlists) }
     fn reorder(&mut self, table: &str, ids: &[i64]) -> Result<()> {
-        let transaction = self.connection.transaction()?;
+        let transaction = self.connection.savepoint()?;
         for (position, id) in ids.iter().enumerate() {
             transaction.execute(&format!("UPDATE {table} SET position=? WHERE id=?"), params![position as i64, id])?;
         }
