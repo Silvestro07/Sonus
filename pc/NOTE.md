@@ -1,3 +1,7 @@
+# Sonus 2.0.1
+
+- Il programma, il collegamento e la barra delle applicazioni usano ora lo stesso logo viola che si vede dentro l'app
+
 # Sonus 2.0
 
 Sonus è stata riscritta da zero: più veloce, più leggera e con un aspetto tutto nuovo. Playlist, canzoni e impostazioni restano; prima di toccare la libreria l'app ne salva una copia in `%APPDATA%\Sonus\backup_1.x`.

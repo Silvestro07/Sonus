@@ -24,6 +24,8 @@ SolidCompression=no
 WizardStyle=modern
 CloseApplications=force
 RestartApplications=no
+; Makes Windows reload the program icon after an update
+ChangesAssociations=yes
 
 [Languages]
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
